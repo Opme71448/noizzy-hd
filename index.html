@@ -40,6 +40,22 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 <p class="note">Processing happens locally in this browser. Upscaling changes output dimensions but cannot recreate detail missing from the original. Export format depends on browser support (usually WebM).</p>
 </aside>
 </section>
+
+<section class="panel" style="margin-top:18px;padding:20px">
+ <div class="control-head"><h2>✦ AI Video Restoration</h2><span class="version">BETA · REAL-ESRGAN</span></div>
+ <p class="note" style="font-size:13px">Uses a real AI super-resolution model on your device's GPU. Your video is not uploaded. First use downloads the AI model and runtime.</p>
+ <div class="control"><label for="aiOutput">AI output</label><select id="aiOutput"><option value="2x">AI 2× upscale</option><option value="1080p">AI enhance up to 1080p</option></select></div>
+ <div style="display:flex;gap:9px;flex-wrap:wrap">
+  <button class="secondary" id="aiCheck">Check device support</button>
+  <button class="secondary" id="aiPreview" disabled>Test first 3 seconds</button>
+  <button class="primary" id="aiFull" disabled>AI enhance full video</button>
+  <button class="secondary" id="aiCancel" disabled>Cancel</button>
+ </div>
+ <div class="progress" id="aiProgress"><div id="aiBar"></div></div>
+ <div class="status" id="aiStatus" aria-live="polite">Checking WebGPU support…</div>
+ <a id="aiDownload" class="hidden" style="display:inline-block;margin-top:10px;color:#8eeaff" download>Download AI-enhanced MP4</a>
+ <p class="note">AI processing can be very slow on phones. Keep this tab open and start with the 3-second test. Requires a browser with WebGPU; not all phones support it.</p>
+</section>
 <section class="features"><div class="feature"><b>✧ Clarity controls</b><span>Fine-tune sharpness, contrast and colour.</span></div><div class="feature"><b>◈ Cleaner look</b><span>Use subtle smoothing to soften visible grain.</span></div><div class="feature"><b>⌁ Private by design</b><span>Videos are not uploaded to a server.</span></div></section>
 <div class="foot">MADE WITH CARE BY NOIZZY · NOIZZY_HD <span style="opacity:.7">· V1.0.0.1</span></div>
 </main>
@@ -136,4 +152,5 @@ $('export').onclick=async()=>{
 };
 update();
 </script>
+<script type="module" src="/src/ai.js"></script>
 </body></html>
