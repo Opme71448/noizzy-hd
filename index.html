@@ -90,7 +90,9 @@ function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bri
 ids.forEach(id=>$(id).addEventListener('input',update));
 $('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);$('preset').value='custom';showingOriginal=false;$('compare').textContent='Show original';update();};
 $('compare').onclick=()=>{showingOriginal=!showingOriginal;$('compare').textContent=showingOriginal?'Show enhanced':'Show original';update();};
-file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('video/')&&!f.type.startsWith('image/')){setStatus('Choose a photo or video file.');return;}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);mediaType=f.type.startsWith('image/')?'image':'video';video.pause();video.removeAttribute('src');video.load();video.style.display='none';photo.style.display='none';$('placeholder').classList.add('hidden');if(mediaType==='image'){photo.onload=()=>{photo.style.display='block';};photo.onerror=()=>setStatus('Could not open this photo format. Try JPG or PNG.');photo.src=url;}else{video.src=url;video.style.display='block';}$('fileInfo').textContent=f.name.length>25?f.name.slice(0,22)+'…':f.name;$('export').disabled=false;$('reset').disabled=false;$('compare').disabled=false;showingOriginal=false;$('compare').textContent='Show original';$('export').textContent=mediaType==='image'?'✦ Download enhanced photo':'✦ Export enhanced video';update();setStatus(mediaType==='image'?'Photo ready. Adjust it and download.':'Video ready. Adjust the controls and preview.');};
+file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('video/')&&!f.type.startsWith('image/')){setStatus('Choose a photo or video file.');return;}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);mediaType=f.type.startsWith('image/')?'image':'video';video.pause();video.removeAttribute('src');video.load();video.style.display='none';photo.style.display='none';$('placeholder').classList.add('hidden');if(mediaType==='image'){photo.onload=()=>{photo.style.display='block';};photo.onerror=()=>setStatus('Could not open this photo format. Try JPG or PNG.');photo.src=url;}else{video.src=url;video.style.display='block';}$('fileInfo').textContent=f.name.length>25?f.name.slice(0,22)+'…':f.name;$('export').disabled=false;$('reset').disabled=false;$('compare').disabled=false;showingOriginal=false;$('compare').textContent='Show original';$('export').textContent=mediaType==='image'?'✦ Download enhanced photo':'✦ Export enhanced video';update();setStatus(mediaType==='image'?'Photo ready. Adjust it and download.':'Loading video…');};
+video.addEventListener('loadedmetadata',()=>{if(mediaType==='video'){const d=Number.isFinite(video.duration)?' · '+Math.floor(video.duration/60)+':'+String(Math.floor(video.duration%60)).padStart(2,'0'):'';$('fileInfo').textContent=video.videoWidth+'×'+video.videoHeight+d;setStatus('Video ready. Preview uses original playback for smoother performance.');}});
+video.addEventListener('error',()=>{if(mediaType==='video'){setStatus('This video format or codec is not supported by your browser. Try MP4 (H.264) or WebM.');$('export').disabled=true;}});
 function setStatus(s){$('status').textContent=s;}
 $('screen').addEventListener('dragover',e=>{e.preventDefault();});
 $('screen').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);file.files=dt.files;file.onchange();}});
@@ -118,7 +120,7 @@ $('export').onclick=async()=>{
  if(!video.src||!video.videoWidth){setStatus('Load a video first.');return;}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus('Export is not supported here. Try the latest Chrome browser.');return;}
  const btn=$('export');btn.disabled=true;$('progress').style.display='block';$('bar').style.width='0%';setStatus('Preparing export…');
- let stream=null,inputStream=null,rafId=0,frameCallbackId=0,oldTime=video.currentTime,wasPaused=video.paused;
+ let stream=null,inputStream=null,recorder=null,rafId=0,frameCallbackId=0,oldTime=video.currentTime,wasPaused=video.paused,oldControls=video.controls;
  try{
   const sourceW=video.videoWidth,sourceH=video.videoHeight,choice=$('resolution').value;
   let w=sourceW,h=sourceH;
@@ -133,15 +135,15 @@ $('export').onclick=async()=>{
   try{inputStream=video.captureStream?video.captureStream():video.mozCaptureStream?.();}catch(e){}
   if(inputStream)inputStream.getAudioTracks().forEach(t=>stream.addTrack(t));
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-  const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   const stopped=new Promise((resolve,reject)=>{recorder.addEventListener('stop',resolve,{once:true});recorder.addEventListener('error',()=>reject(new Error('Recording failed')),{once:true});});
   if(video.currentTime!==0){await new Promise(resolve=>{video.addEventListener('seeked',resolve,{once:true});video.currentTime=0;});}
   showingOriginal=false;$('compare').textContent='Show original';update();
   const drawFrame=()=>{
    if(recorder.state!=='recording')return;
-   ctx.filter=canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';
-   const glow=Number($('glow').value)/100;
+   ctx.filter=showingOriginal?'none':canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';
+   const glow=showingOriginal?0:Number($('glow').value)/100;
    if(glow>0){glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='blur(2px) brightness(1.35)';glowCtx.drawImage(video,0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='none';ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.32;ctx.drawImage(glowCanvas,0,0,w,h);ctx.restore();}
    const p=video.duration?Math.min(99,video.currentTime/video.duration*100):0;$('bar').style.width=p+'%';
   };
@@ -151,9 +153,12 @@ $('export').onclick=async()=>{
    if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);
    else rafId=requestAnimationFrame(drawVideoFrame);
   };
-  recorder.start(1000);await video.play();setStatus('Exporting… keep this page open until it finishes.');
+  video.controls=false;
+  const playbackFinished=new Promise(resolve=>video.addEventListener('ended',resolve,{once:true}));
+  recorder.start(1000);setStatus('Exporting… keep this page open until it finishes.');
   if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);else rafId=requestAnimationFrame(drawVideoFrame);
-  await new Promise(resolve=>video.addEventListener('ended',resolve,{once:true}));
+  await video.play();
+  await playbackFinished;
   if(recorder.state==='recording')recorder.stop();
   await stopped;if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
   const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
@@ -163,9 +168,11 @@ $('export').onclick=async()=>{
  }catch(err){if(err.name==='NotAllowedError')setStatus('Tap play on the video once, then try exporting again.');else setStatus('Export issue: '+(err.message||'Please try a shorter clip.'));}
  finally{
   if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
+  if(recorder&&recorder.state!=='inactive'){try{recorder.stop();}catch(e){}}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(inputStream)inputStream.getTracks().forEach(t=>t.stop());
-  try{video.pause();if(video.currentTime!==oldTime)video.currentTime=oldTime;if(!wasPaused)await video.play();}catch(e){}
+  video.controls=oldControls;
+  try{video.pause();if(Number.isFinite(oldTime)&&video.currentTime!==oldTime)video.currentTime=oldTime;if(!wasPaused)await video.play();}catch(e){}
   btn.disabled=false;
  }
 };
