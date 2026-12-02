@@ -10,7 +10,7 @@
 header{height:76px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,72px);backdrop-filter:blur(16px);position:sticky;top:0;background:#080812d9;z-index:5}
 .logo{font-weight:900;font-size:21px;letter-spacing:-.8px}.logo span{color:var(--purple)}.tag{font-size:11px;color:#c9b9ff;border:1px solid #8b68ef55;border-radius:30px;padding:5px 10px;letter-spacing:1.2px}
 main{width:min(1120px,92%);margin:54px auto 70px}.hero{text-align:center;margin-bottom:34px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:3px;font-weight:800}.hero h1{font-size:clamp(36px,6vw,62px);line-height:1.05;letter-spacing:-2.8px;margin:13px 0}.hero h1 em{font-style:normal;background:linear-gradient(90deg,#a47aff,#5ce5ef);color:transparent;background-clip:text}.hero p{color:var(--muted);max-width:600px;margin:0 auto}
-.workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:18px;align-items:start}.panel{background:linear-gradient(145deg,#151629,#0e0f1d);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 20px 70px #0005}.preview{padding:15px}.preview-head,.control-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.small{font-size:12px;color:var(--muted)}.screen{aspect-ratio:16/9;background:radial-gradient(ellipse,#1b1b35,#080811 70%);border:1px solid #30304a;border-radius:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}.screen video{width:100%;height:100%;object-fit:contain;display:none}.placeholder{text-align:center;color:var(--muted);padding:20px}.upload-icon{font-size:34px;margin-bottom:8px}.placeholder strong{display:block;color:#eee;font-size:15px}.placeholder small{display:block;margin-top:5px}.file-row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:13px;flex-wrap:wrap}
+.workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:18px;align-items:start}.panel{background:linear-gradient(145deg,#151629,#0e0f1d);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 20px 70px #0005}.preview{padding:15px}.preview-head,.control-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.small{font-size:12px;color:var(--muted)}.screen{aspect-ratio:16/9;background:radial-gradient(ellipse,#1b1b35,#080811 70%);border:1px solid #30304a;border-radius:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}.screen video,.screen img{width:100%;height:100%;object-fit:contain;display:none}.placeholder{text-align:center;color:var(--muted);padding:20px}.upload-icon{font-size:34px;margin-bottom:8px}.placeholder strong{display:block;color:#eee;font-size:15px}.placeholder small{display:block;margin-top:5px}.file-row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:13px;flex-wrap:wrap}
 button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:750;cursor:pointer;font-size:13px;transition:.2s}.primary{background:linear-gradient(100deg,#9162ff,#5d82ff);color:white;box-shadow:0 7px 24px #805cff33}.primary:hover{transform:translateY(-1px);filter:brightness(1.12)}.secondary{background:#24243b;color:#e5e4fa;border:1px solid #373752}.secondary:disabled,.primary:disabled{opacity:.4;cursor:not-allowed;transform:none}.controls{padding:19px}.control-head{margin-bottom:17px}.control-head h2{font-size:16px;margin:0}.control{margin:17px 0}.control label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;color:#e3e2f4}.control output{color:var(--cyan);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#a17aff}select{width:100%;padding:11px;border-radius:10px;background:#202139;border:1px solid #383854;color:white;margin-top:7px}.export{width:100%;margin-top:18px;padding:14px}.note{font-size:11px;color:#a7a7bd;margin-top:13px}.progress{height:5px;background:#292941;border-radius:20px;overflow:hidden;margin-top:12px;display:none}.progress div{height:100%;width:0;background:linear-gradient(90deg,#9a6cff,#55e3ed)}.status{font-size:12px;color:var(--cyan);margin-top:8px;min-height:18px}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.feature{border:1px solid var(--line);border-radius:14px;padding:15px;background:#101120}.feature b{display:block;font-size:13px;margin-bottom:4px}.feature span{color:var(--muted);font-size:11px}.foot{text-align:center;color:#777891;font-size:11px;margin-top:34px}.hidden{display:none!important}
 @media(max-width:760px){main{margin-top:35px}.workspace{grid-template-columns:1fr}.hero h1{letter-spacing:-1.8px}.controls{padding:17px}.features{grid-template-columns:1fr}.tag{font-size:9px}}
 </style>
@@ -22,8 +22,8 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 <section class="workspace">
 <div class="panel preview">
 <div class="preview-head"><strong>Preview</strong><span class="small" id="fileInfo">No video selected</span></div>
-<div class="screen" id="screen"><div class="placeholder" id="placeholder"><div class="upload-icon">✦</div><strong>Drop a video here</strong><small>or choose a file from your device</small></div><video id="video" playsinline controls></video></div>
-<div class="file-row"><label class="file-button secondary" for="file">＋ Choose video</label><input id="file" type="file" accept="video/*,image/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp,.avi" hidden><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="compare" disabled>Show original</button><button class="secondary" id="reset" disabled>Reset adjustments</button></div></div>
+<div class="screen" id="screen"><div class="placeholder" id="placeholder"><div class="upload-icon">✦</div><strong>Drop a video here</strong><small>or choose a file from your device</small></div><video id="video" playsinline controls></video><img id="photo" alt="Photo preview"></div>
+<div class="file-row"><label class="file-button secondary" for="file">＋ Choose photo / video</label><input id="file" type="file" accept="video/*,image/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp,.avi" hidden><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="compare" disabled>Show original</button><button class="secondary" id="reset" disabled>Reset adjustments</button></div></div>
 </div>
 <aside class="panel controls">
 <div class="control-head"><h2>Enhancement tools</h2><span class="small">LIVE</span></div>
@@ -43,20 +43,39 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 <div class="foot">MADE WITH CARE BY NOIZZY · NOIZZY_HD</div>
 </main>
 <script>
-const $=id=>document.getElementById(id), video=$('video'), file=$('file');
-const ids=['sharp','denoise','bright','contrast','color','glow'];let url=null,raf=0,showingOriginal=false;
+const $=id=>document.getElementById(id), video=$('video'), photo=$('photo'), file=$('file');
+const ids=['sharp','denoise','bright','contrast','color','glow'];let url=null,raf=0,showingOriginal=false,mediaType='';
 const defaults={sharp:15,denoise:0,bright:100,contrast:110,color:110,glow:10};
 function filter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px) drop-shadow(0 0 '+(Number($('glow').value)*.22)+'px rgba(171,132,255,'+(Number($('glow').value)/100*.55)+'))';}
-function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'||id==='glow'?'%':''));video.style.filter=showingOriginal?'none':filter();}
+function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'||id==='glow'?'%':''));video.style.filter=showingOriginal?'none':filter();photo.style.filter=showingOriginal?'none':filter();}
 ids.forEach(id=>$(id).addEventListener('input',update));
 $('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);showingOriginal=false;$('compare').textContent='Show original';update();};
 $('compare').onclick=()=>{showingOriginal=!showingOriginal;$('compare').textContent=showingOriginal?'Show enhanced':'Show original';update();};
-file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('video/')){setStatus('Please choose a video file.');return;}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;video.style.display='block';$('placeholder').classList.add('hidden');$('fileInfo').textContent=f.name.length>25?f.name.slice(0,22)+'…':f.name;$('export').disabled=false;$('reset').disabled=false;$('compare').disabled=false;showingOriginal=false;$('compare').textContent='Show original';update();setStatus('Video ready. Adjust the controls and preview.');};
+file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('video/')&&!f.type.startsWith('image/')){setStatus('Choose a photo or video file.');return;}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);mediaType=f.type.startsWith('image/')?'image':'video';video.pause();video.removeAttribute('src');video.load();video.style.display='none';photo.style.display='none';$('placeholder').classList.add('hidden');if(mediaType==='image'){photo.onload=()=>{photo.style.display='block';};photo.onerror=()=>setStatus('Could not open this photo format. Try JPG or PNG.');photo.src=url;}else{video.src=url;video.style.display='block';}$('fileInfo').textContent=f.name.length>25?f.name.slice(0,22)+'…':f.name;$('export').disabled=false;$('reset').disabled=false;$('compare').disabled=false;showingOriginal=false;$('compare').textContent='Show original';$('export').textContent=mediaType==='image'?'✦ Download enhanced photo':'✦ Export enhanced video';update();setStatus(mediaType==='image'?'Photo ready. Adjust it and download.':'Video ready. Adjust the controls and preview.');};
 function setStatus(s){$('status').textContent=s;}
 $('screen').addEventListener('dragover',e=>{e.preventDefault();});
 $('screen').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);file.files=dt.files;file.onchange();}});
 function canvasFilter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px)';}
 $('export').onclick=async()=>{
+ if(mediaType==='image'){
+  if(!photo.naturalWidth){setStatus('Wait for the photo preview to load.');return;}
+  const btn=$('export');btn.disabled=true;
+  try{
+   let w=photo.naturalWidth,h=photo.naturalHeight,choice=$('resolution').value;
+   if(choice!=='source'){const scale=Number(choice)/Math.max(w,h);w=Math.round(w*scale);h=Math.round(h*scale);}
+   const maxPixels=24e6,down=Math.min(1,Math.sqrt(maxPixels/(w*h)));w=Math.max(1,Math.round(w*down));h=Math.max(1,Math.round(h*down));
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
+   ctx.filter=showingOriginal?'none':canvasFilter();ctx.drawImage(photo,0,0,w,h);ctx.filter='none';
+   const glow=showingOriginal?0:Number($('glow').value)/100;
+   if(glow>0){const g=document.createElement('canvas');g.width=Math.max(1,Math.round(w/8));g.height=Math.max(1,Math.round(h/8));const gx=g.getContext('2d');gx.filter='blur(2px) brightness(1.35)';gx.drawImage(photo,0,0,g.width,g.height);ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.32;ctx.drawImage(g,0,0,w,h);ctx.restore();}
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob)throw new Error('Could not create the photo. Try another image.');
+   const out=URL.createObjectURL(blob),a=document.createElement('a');a.href=out;a.download='noizzy-hd-enhanced.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(out),60000);
+   setStatus('Enhanced photo downloaded!');
+  }catch(err){setStatus(err.message||'Photo export failed.');}
+  finally{btn.disabled=false;}
+  return;
+ }
  if(!video.src||!video.videoWidth){setStatus('Load a video first.');return;}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus('Export is not supported here. Try the latest Chrome browser.');return;}
  const btn=$('export');btn.disabled=true;$('progress').style.display='block';$('bar').style.width='0%';setStatus('Preparing export…');
