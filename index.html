@@ -51,7 +51,7 @@ const presets={gaming:{sharp:35,denoise:0,bright:105,contrast:125,color:135,glow
 $('preset').onchange=()=>{const p=presets[$('preset').value];if(!p)return;Object.entries(p).forEach(([k,v])=>$(k).value=v);showingOriginal=false;$('compare').textContent='Show original';update();setStatus('Preset applied. Fine-tune any slider you like.');};
 ids.forEach(id=>$(id).addEventListener('input',()=>{$('preset').value='custom';}));
 function filter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px) drop-shadow(0 0 '+(Number($('glow').value)*.22)+'px rgba(171,132,255,'+(Number($('glow').value)/100*.55)+'))';}
-function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'||id==='glow'?'%':''));video.style.filter=showingOriginal?'none':filter();photo.style.filter=showingOriginal?'none':filter();}
+function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'||id==='glow'?'%':''));video.style.filter='none';photo.style.filter=showingOriginal?'none':filter();}
 ids.forEach(id=>$(id).addEventListener('input',update));
 $('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);$('preset').value='custom';showingOriginal=false;$('compare').textContent='Show original';update();};
 $('compare').onclick=()=>{showingOriginal=!showingOriginal;$('compare').textContent=showingOriginal?'Show enhanced':'Show original';update();};
@@ -94,7 +94,7 @@ $('export').onclick=async()=>{
   const ctx=canvas.getContext('2d',{alpha:false});
   const glowCanvas=document.createElement('canvas');glowCanvas.width=Math.max(1,Math.round(w/8));glowCanvas.height=Math.max(1,Math.round(h/8));
   const glowCtx=glowCanvas.getContext('2d');
-  stream=canvas.captureStream(24);
+  stream=canvas.captureStream(15);
   try{inputStream=video.captureStream?video.captureStream():video.mozCaptureStream?.();}catch(e){}
   if(inputStream)inputStream.getAudioTracks().forEach(t=>stream.addTrack(t));
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
