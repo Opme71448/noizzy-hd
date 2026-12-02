@@ -179,5 +179,13 @@ $("menuHome").onclick=()=>{window.scrollTo({top:0,behavior:"smooth"});closeMenu(
 $("menuEnhancer").onclick=()=>{document.querySelector(".workspace").scrollIntoView({behavior:"smooth"});closeMenu();};
 $("menuAI").onclick=()=>{document.querySelector("#aiCheck").closest(".panel").scrollIntoView({behavior:"smooth"});closeMenu();};
 </script>
-<script type="module" src="/src/ai.js" onerror="document.getElementById('aiStatus').textContent='AI checker failed to load. Refresh the page; normal video enhancement is still available.'"></script>
+<script>
+window.addEventListener('error', function(event) {
+  if (event.target && event.target.tagName === 'SCRIPT' && event.target.type === 'module') {
+    var status = document.getElementById('aiStatus');
+    if (status) status.textContent = 'AI module could not load. Try opening this page in Chrome and refresh. Normal enhancement still works.';
+  }
+}, true);
+</script>
+<script type="module" src="./src/ai.js"></script>
 </body></html>
