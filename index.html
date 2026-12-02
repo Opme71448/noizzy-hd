@@ -83,7 +83,7 @@ $('export').onclick=async()=>{
  if(!video.src||!video.videoWidth){setStatus('Load a video first.');return;}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus('Export is not supported here. Try the latest Chrome browser.');return;}
  const btn=$('export');btn.disabled=true;$('progress').style.display='block';$('bar').style.width='0%';setStatus('Preparing export…');
- let stream=null,inputStream=null,rafId=0,oldTime=video.currentTime,wasPaused=video.paused;
+ let stream=null,inputStream=null,rafId=0,frameCallbackId=0,oldTime=video.currentTime,wasPaused=video.paused;
  try{
   const sourceW=video.videoWidth,sourceH=video.videoHeight,choice=$('resolution').value;
   let w=sourceW,h=sourceH;
@@ -103,26 +103,31 @@ $('export').onclick=async()=>{
   const stopped=new Promise((resolve,reject)=>{recorder.addEventListener('stop',resolve,{once:true});recorder.addEventListener('error',()=>reject(new Error('Recording failed')),{once:true});});
   if(video.currentTime!==0){await new Promise(resolve=>{video.addEventListener('seeked',resolve,{once:true});video.currentTime=0;});}
   showingOriginal=false;$('compare').textContent='Show original';update();
-  const draw=()=>{
+  const drawFrame=()=>{
    if(recorder.state!=='recording')return;
    ctx.filter=canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';
    const glow=Number($('glow').value)/100;
    if(glow>0){glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='blur(2px) brightness(1.35)';glowCtx.drawImage(video,0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='none';ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.32;ctx.drawImage(glowCanvas,0,0,w,h);ctx.restore();}
    const p=video.duration?Math.min(99,video.currentTime/video.duration*100):0;$('bar').style.width=p+'%';
-   if(!video.ended)rafId=requestAnimationFrame(draw);
+  };
+  const drawVideoFrame=()=>{
+   if(recorder.state!=='recording')return;
+   drawFrame();
+   if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);
+   else rafId=requestAnimationFrame(drawVideoFrame);
   };
   recorder.start(1000);await video.play();setStatus('Exporting… keep this page open until it finishes.');
-  draw();
+  if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);else rafId=requestAnimationFrame(drawVideoFrame);
   await new Promise(resolve=>video.addEventListener('ended',resolve,{once:true}));
   if(recorder.state==='recording')recorder.stop();
-  await stopped;cancelAnimationFrame(rafId);
+  await stopped;if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
   const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
   if(!blob.size)throw new Error('No video data was created. Try a shorter clip.');
   const out=URL.createObjectURL(blob),a=document.createElement('a');a.href=out;a.download='noizzy-hd-enhanced.webm';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(out),60000);
   $('bar').style.width='100%';setStatus('Export complete! Your enhanced video has been saved.');
  }catch(err){if(err.name==='NotAllowedError')setStatus('Tap play on the video once, then try exporting again.');else setStatus('Export issue: '+(err.message||'Please try a shorter clip.'));}
  finally{
-  cancelAnimationFrame(rafId);
+  if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(inputStream)inputStream.getTracks().forEach(t=>t.stop());
   try{video.pause();if(video.currentTime!==oldTime)video.currentTime=oldTime;if(!wasPaused)await video.play();}catch(e){}
