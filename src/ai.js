@@ -1,5 +1,3 @@
-import { Upscaler, checkWebGPU } from 'webgpu-video-upscaler';
-
 const $ = (id) => document.getElementById(id);
 const input = $('file');
 const preview = $('aiPreview');
@@ -10,27 +8,67 @@ const status = $('aiStatus');
 const progress = $('aiProgress');
 const bar = $('aiBar');
 const download = $('aiDownload');
-const upscaler = new Upscaler();
+
+let UpscalerClass = null;
+let upscaler = null;
 let controller = null;
 let supported = false;
+let checking = false;
 
 function setStatus(message) { status.textContent = message; }
 function setBusy(busy) {
   preview.disabled = busy || !supported || !input.files?.[0] || !input.files[0].type.startsWith('video/');
   full.disabled = busy || !supported || !input.files?.[0] || !input.files[0].type.startsWith('video/');
   cancel.disabled = !busy;
-  check.disabled = busy;
+  check.disabled = busy || checking;
   progress.style.display = busy ? 'block' : 'none';
 }
+
 async function checkSupport() {
-  setStatus('Checking your browser and GPU…');
-  const backend = await checkWebGPU();
-  supported = backend !== 'none';
-  if (backend === 'fp16') setStatus('AI ready · WebGPU FP16 detected. This is the faster mode.');
-  else if (backend === 'fp32') setStatus('AI supported · WebGPU detected, but this mode may be much slower.');
-  else setStatus('AI unavailable in this browser. Try a recent Chrome browser with WebGPU support, or use the normal enhancement tools.');
+  if (checking) return;
+  checking = true;
+  supported = false;
   setBusy(false);
+  setStatus('Checking browser GPU support…');
+
+  try {
+    if (!('gpu' in navigator)) {
+      setStatus('This browser does not expose WebGPU. Try updating Chrome and Android System WebView, then reopen the site.');
+      return;
+    }
+
+    // Some mobile browsers can take a while to answer adapter requests.
+    const adapter = await Promise.race([
+      navigator.gpu.requestAdapter(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('GPU check timed out')), 10000))
+    ]);
+
+    if (!adapter) {
+      setStatus('No compatible GPU adapter was found. Try Chrome with battery saver off, or use the normal enhancement tools.');
+      return;
+    }
+
+    setStatus('GPU found. Loading AI engine…');
+    const module = await import('webgpu-video-upscaler');
+    if (!module.Upscaler) throw new Error('AI engine package did not provide the expected Upscaler module.');
+
+    UpscalerClass = module.Upscaler;
+    upscaler = new UpscalerClass();
+    supported = true;
+    setStatus('GPU detected · AI engine loaded. Choose a video and start with the 3-second test.');
+  } catch (error) {
+    const message = error?.message || 'Unknown error';
+    if (message.includes('timed out')) {
+      setStatus('GPU check timed out. Close other heavy apps, reload the page, and check again.');
+    } else {
+      setStatus('Could not initialize AI on this device: ' + message + '. Normal video enhancement is still available.');
+    }
+  } finally {
+    checking = false;
+    setBusy(false);
+  }
 }
+
 check.addEventListener('click', checkSupport);
 input.addEventListener('change', () => {
   download.classList.add('hidden');
@@ -38,6 +76,7 @@ input.addEventListener('change', () => {
   else setStatus('AI video restoration works with video files, not photo files.');
   setBusy(false);
 });
+
 function showProgress(p) {
   progress.style.display = 'block';
   if (p.stage === 'model') {
@@ -52,9 +91,12 @@ function showProgress(p) {
     bar.style.width = '100%'; setStatus('Finishing MP4 export…');
   }
 }
+
 async function run(seconds) {
   const file = input.files?.[0];
   if (!file || !file.type.startsWith('video/')) { setStatus('Choose a video first.'); return; }
+  if (!upscaler) { setStatus('AI engine is not ready. Tap Check device support first.'); return; }
+
   controller = new AbortController();
   download.classList.add('hidden');
   setBusy(true);
@@ -78,12 +120,13 @@ async function run(seconds) {
     bar.style.width = '100%';
   } catch (error) {
     if (error.name === 'AbortError') setStatus('AI job cancelled.');
-    else setStatus('AI could not run: ' + error.message);
+    else setStatus('AI could not run: ' + (error.message || 'Unknown error') + '.');
   } finally {
     controller = null;
     setBusy(false);
   }
 }
+
 preview.addEventListener('click', () => run(3));
 full.addEventListener('click', () => run(undefined));
 cancel.addEventListener('click', () => controller?.abort());
