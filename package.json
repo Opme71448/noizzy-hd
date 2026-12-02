@@ -9,9 +9,10 @@
   "dependencies": {
     "mediabunny": "1.65.2",
     "onnxruntime-web": "1.20.1",
-    "webgpu-video-upscaler": "0.1.1"
+    "webgpu-video-upscaler": "0.1.1",
+    "@supabase/supabase-js": "2.119.2"
   },
   "devDependencies": {
     "vite": "7.3.7"
   }
-}
+}\n
