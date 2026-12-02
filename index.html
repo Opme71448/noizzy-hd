@@ -56,7 +56,7 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 <div class="control"><label for="resolution">Export size</label><select id="resolution"><option value="source">Keep original size</option><option value="1280">HD · 720p</option><option value="1920" selected>Full HD · 1080p</option></select></div>
 <button class="primary export" id="export" disabled>✦ Export enhanced video</button>
 <div class="progress" id="progress"><div id="bar"></div></div><div class="status" id="status" aria-live="polite"></div>
-<p class="note">Processing happens locally in this browser. Upscaling changes output dimensions but cannot recreate detail missing from the original. Export format depends on browser support (usually WebM).</p>
+<p class="note">Processing happens locally in this browser. Upscaling changes output dimensions but cannot recreate detail missing from the original. Exports MP4 (H.264 video + AAC audio) when your browser supports the required encoders.</p>
 </aside>
 </section>
 
@@ -78,7 +78,7 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 <section class="features"><div class="feature"><b>✧ Clarity controls</b><span>Fine-tune sharpness, contrast and colour.</span></div><div class="feature"><b>◈ Cleaner look</b><span>Use subtle smoothing to soften visible grain.</span></div><div class="feature"><b>⌁ Private by design</b><span>Videos are not uploaded to a server.</span></div></section>
 <div class="foot">MADE WITH CARE BY NOIZZY · NOIZZY_HD <span style="opacity:.7">· V1.1.0.0</span></div>
 </main>
-<script>
+<script type="module">
 const $=id=>document.getElementById(id), video=$('video'), photo=$('photo'), file=$('file');
 const ids=['sharp','denoise','bright','contrast','color','glow'];let url=null,raf=0,showingOriginal=false,mediaType='';
 const defaults={sharp:15,denoise:0,bright:100,contrast:110,color:110,glow:10};
@@ -117,69 +117,63 @@ $('export').onclick=async()=>{
   finally{btn.disabled=false;}
   return;
  }
- if(!video.src||!video.videoWidth){setStatus('Load a video first.');return;}
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus('Export is not supported here. Try the latest Chrome browser.');return;}
- const btn=$('export');btn.disabled=true;$('progress').style.display='block';$('bar').style.width='0%';setStatus('Preparing export…');
- let stream=null,inputStream=null,recorder=null,rafId=0,frameCallbackId=0,oldTime=video.currentTime,wasPaused=video.paused,oldControls=video.controls;
+ if(!file.files[0]){setStatus('Choose a video first.');return;}
+ const btn=$('export');btn.disabled=true;$('progress').style.display='block';$('bar').style.width='0%';setStatus('Preparing MP4 export…');
  try{
-  const sourceW=video.videoWidth,sourceH=video.videoHeight,choice=$('resolution').value;
+  const {Input,ALL_FORMATS,BlobSource,Output,Mp4OutputFormat,BufferTarget,Conversion,Quality}=await import('mediabunny');
+  const sourceFile=file.files[0];
+  const sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720;
+  const choice=$('resolution').value;
   let w=sourceW,h=sourceH;
   if(choice!=='source'){const scale=Number(choice)/Math.max(sourceW,sourceH);w=Math.round(sourceW*scale);h=Math.round(sourceH*scale);}
-  // Keep the browser workload manageable on phones.
-  const maxPixels=1280*720,scaleDown=Math.min(1,Math.sqrt(maxPixels/(w*h)));w=Math.max(2,Math.round(w*scaleDown/2)*2);h=Math.max(2,Math.round(h*scaleDown/2)*2);
-  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-  const ctx=canvas.getContext('2d',{alpha:false});
-  const glowCanvas=document.createElement('canvas');glowCanvas.width=Math.max(1,Math.round(w/8));glowCanvas.height=Math.max(1,Math.round(h/8));
-  const glowCtx=glowCanvas.getContext('2d');
-  stream=canvas.captureStream(24);
-  try{inputStream=video.captureStream?video.captureStream():video.mozCaptureStream?.();}catch(e){}
-  if(inputStream)inputStream.getAudioTracks().forEach(t=>stream.addTrack(t));
-  const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
-  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-  const stopped=new Promise((resolve,reject)=>{recorder.addEventListener('stop',resolve,{once:true});recorder.addEventListener('error',()=>reject(new Error('Recording failed')),{once:true});});
-  if(video.currentTime!==0){await new Promise(resolve=>{video.addEventListener('seeked',resolve,{once:true});video.currentTime=0;});}
-  showingOriginal=false;$('compare').textContent='Show original';update();
-  const drawFrame=()=>{
-   if(recorder.state!=='recording')return;
-   ctx.filter=showingOriginal?'none':canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';
-   const glow=showingOriginal?0:Number($('glow').value)/100;
-   if(glow>0.01){glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='blur(2px) brightness(1.35)';glowCtx.drawImage(video,0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='none';ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.32;ctx.drawImage(glowCanvas,0,0,w,h);ctx.restore();}
-   const p=video.duration?Math.min(99,video.currentTime/video.duration*100):0;$('bar').style.width=p+'%';
-  };
-  const drawVideoFrame=()=>{
-   if(recorder.state!=='recording')return;
-   drawFrame();
-   if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);
-   else rafId=requestAnimationFrame(drawVideoFrame);
-  };
-  video.controls=false;
-  const playbackFinished=new Promise(resolve=>video.addEventListener('ended',resolve,{once:true}));
-  drawFrame();
-  recorder.start();setStatus('Exporting at a phone-friendly 24 FPS… keep this page open until it finishes.');
-  if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);else rafId=requestAnimationFrame(drawVideoFrame);
-  await video.play();
-  await playbackFinished;
-  // Flush the final decoded frame and give MediaRecorder time to finalize its WebM container.
-  drawFrame();
-  if(video.duration>1 && video.currentTime<video.duration-0.75)throw new Error('Playback ended before the full video finished. Try exporting again.');
-  await new Promise(resolve=>setTimeout(resolve,300));
-  if(recorder.state==='recording'){try{recorder.requestData();}catch(e){}recorder.stop();}
-  await stopped;if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
-  const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
-  if(blob.size<5000)throw new Error('The browser produced an empty or incomplete video. Keep the page open during export and try again.');
-  const out=URL.createObjectURL(blob),a=document.createElement('a');a.href=out;a.download='noizzy-hd-enhanced.webm';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(out),60000);
-  $('bar').style.width='100%';setStatus('Export complete! Your enhanced video has been saved.');
- }catch(err){if(err.name==='NotAllowedError')setStatus('Tap play on the video once, then try exporting again.');else setStatus('Export issue: '+(err.message||'Please try a shorter clip.'));}
- finally{
-  if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
-  if(recorder&&recorder.state!=='inactive'){try{recorder.stop();}catch(e){}}
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  if(inputStream)inputStream.getTracks().forEach(t=>t.stop());
-  video.controls=oldControls;
-  try{video.pause();if(Number.isFinite(oldTime)&&video.currentTime!==oldTime)video.currentTime=oldTime;if(!wasPaused)await video.play();}catch(e){}
-  btn.disabled=false;
- }
+  const maxPixels=1280*720,scaleDown=Math.min(1,Math.sqrt(maxPixels/(w*h)));
+  w=Math.max(2,Math.round(w*scaleDown/2)*2);h=Math.max(2,Math.round(h*scaleDown/2)*2);
+  const input=new Input({source:new BlobSource(sourceFile),formats:ALL_FORMATS});
+  const output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
+  let fxCanvas=null,fxCtx=null,glowCanvas=null,glowCtx=null;
+  const conversion=await Conversion.init({
+   input,output,tracks:'primary',
+   video:{
+    width:w,height:h,fit:'contain',frameRate:24,codec:'avc',
+    quality:new Quality('medium'),hardwareAcceleration:'prefer-hardware',
+    process:(sample)=>{
+     const fw=sample.displayWidth,fh=sample.displayHeight;
+     if(!fxCanvas||fxCanvas.width!==fw||fxCanvas.height!==fh){
+      fxCanvas=document.createElement('canvas');fxCanvas.width=fw;fxCanvas.height=fh;
+      fxCtx=fxCanvas.getContext('2d',{alpha:false});
+      glowCanvas=document.createElement('canvas');glowCanvas.width=Math.max(1,Math.round(fw/8));glowCanvas.height=Math.max(1,Math.round(fh/8));
+      glowCtx=glowCanvas.getContext('2d');
+     }
+     fxCtx.clearRect(0,0,fw,fh);
+     fxCtx.filter=showingOriginal?'none':canvasFilter();
+     sample.draw(fxCtx,0,0);
+     fxCtx.filter='none';
+     const glow=showingOriginal?0:Number($('glow').value)/100;
+     if(glow>0.01){
+      glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);
+      glowCtx.save();glowCtx.setTransform(glowCanvas.width/fw,0,0,glowCanvas.height/fh,0,0);
+      glowCtx.filter='blur(2px) brightness(1.35)';sample.draw(glowCtx,0,0);glowCtx.restore();glowCtx.filter='none';
+      fxCtx.save();fxCtx.globalCompositeOperation='screen';fxCtx.globalAlpha=glow*.32;fxCtx.drawImage(glowCanvas,0,0,fw,fh);fxCtx.restore();
+     }
+     return fxCanvas;
+    }
+   },
+   audio:{codec:'aac',quality:new Quality('medium')}
+  });
+  if(!conversion.isValid){
+   const reasons=conversion.discardedTracks.map(t=>t.reason).join(', ');
+   throw new Error('This browser cannot encode the required MP4 video/audio codecs ('+(reasons||'unsupported codec')+'). Try the latest Chrome browser.');
+  }
+  conversion.onProgress=(progress)=>{$('bar').style.width=Math.round(progress*95)+'%';setStatus('Creating MP4… '+Math.round(progress*100)+'%');};
+  await conversion.execute();
+  const buffer=output.target.buffer;
+  if(!buffer||buffer.byteLength<5000)throw new Error('The browser produced an incomplete MP4. Try a shorter clip or lower resolution.');
+  const blob=new Blob([buffer],{type:'video/mp4'});
+  const out=URL.createObjectURL(blob),a=document.createElement('a');a.href=out;a.download='noizzy-hd-enhanced.mp4';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(out),60000);
+  $('bar').style.width='100%';setStatus('MP4 export complete! Audio is included when present.');
+ }catch(err){setStatus('MP4 export issue: '+(err.message||'Please try a shorter clip.'));}
+ finally{btn.disabled=false;}
+
 };
 update();
 const menu=$("mainMenu"),menuToggle=$("menuToggle");
