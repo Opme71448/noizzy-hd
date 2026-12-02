@@ -1,3 +1,5 @@
+import { Upscaler, checkWebGPU } from 'webgpu-video-upscaler';
+
 const $ = (id) => document.getElementById(id);
 const input = $('file');
 const preview = $('aiPreview');
@@ -9,7 +11,6 @@ const progress = $('aiProgress');
 const bar = $('aiBar');
 const download = $('aiDownload');
 
-let UpscalerClass = null;
 let upscaler = null;
 let controller = null;
 let supported = false;
@@ -32,30 +33,22 @@ async function checkSupport() {
   setStatus('Checking browser GPU support…');
 
   try {
-    if (!('gpu' in navigator)) {
-      setStatus('This browser does not expose WebGPU. Try updating Chrome and Android System WebView, then reopen the site.');
-      return;
-    }
-
-    // Some mobile browsers can take a while to answer adapter requests.
-    const adapter = await Promise.race([
-      navigator.gpu.requestAdapter(),
+    // Use the package's own capability check. The package is bundled by Vite
+    // at build time, so the browser never has to resolve a bare npm import.
+    const gpuLevel = await Promise.race([
+      checkWebGPU(),
       new Promise((_, reject) => setTimeout(() => reject(new Error('GPU check timed out')), 10000))
     ]);
 
-    if (!adapter) {
-      setStatus('No compatible GPU adapter was found. Try Chrome with battery saver off, or use the normal enhancement tools.');
+    if (gpuLevel === 'none') {
+      setStatus('This browser/device does not provide a compatible WebGPU adapter. Normal video enhancement is still available.');
       return;
     }
 
-    setStatus('GPU found. Loading AI engine…');
-    const module = await import('webgpu-video-upscaler');
-    if (!module.Upscaler) throw new Error('AI engine package did not provide the expected Upscaler module.');
-
-    UpscalerClass = module.Upscaler;
-    upscaler = new UpscalerClass();
+    setStatus('GPU found (' + gpuLevel.toUpperCase() + '). Preparing AI engine…');
+    upscaler = new Upscaler();
     supported = true;
-    setStatus('GPU detected · AI engine loaded. Choose a video and start with the 3-second test.');
+    setStatus('AI engine loaded. Choose a video and start with the 3-second test.');
   } catch (error) {
     const message = error?.message || 'Unknown error';
     if (message.includes('timed out')) {
