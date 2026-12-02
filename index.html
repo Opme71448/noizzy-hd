@@ -27,12 +27,12 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 </div>
 <aside class="panel controls">
 <div class="control-head"><h2>Enhancement tools</h2><span class="small">LIVE</span></div>
-<div class="control"><label for="sharp">Sharpness <output id="sharpVal">15</output></label><input id="sharp" type="range" min="0" max="100" value="15"></div>
+<div class="control"><label for="sharp">Detail boost <output id="sharpVal">15</output></label><input id="sharp" type="range" min="0" max="100" value="15"></div>
 <div class="control"><label for="denoise">Smooth / denoise <output id="denoiseVal">0</output></label><input id="denoise" type="range" min="0" max="5" step=".5" value="0"></div>
 <div class="control"><label for="bright">Brightness <output id="brightVal">100%</output></label><input id="bright" type="range" min="50" max="150" value="100"></div>
 <div class="control"><label for="contrast">Contrast <output id="contrastVal">110%</output></label><input id="contrast" type="range" min="50" max="180" value="110"></div>
 <div class="control"><label for="color">Color <output id="colorVal">110%</output></label><input id="color" type="range" min="0" max="180" value="110"></div>
-<div class="control"><label for="resolution">Export size</label><select id="resolution"><option value="source">Keep original size</option><option value="720">HD · 720p</option><option value="1080" selected>Full HD · 1080p</option></select></div>
+<div class="control"><label for="resolution">Export size</label><select id="resolution"><option value="source">Keep original size</option><option value="1280">HD · 720p</option><option value="1920" selected>Full HD · 1080p</option></select></div>
 <button class="primary export" id="export" disabled>✦ Export enhanced video</button>
 <div class="progress" id="progress"><div id="bar"></div></div><div class="status" id="status" aria-live="polite"></div>
 <p class="note">Processing happens locally in this browser. Upscaling changes output dimensions but cannot recreate detail missing from the original. Export format depends on browser support (usually WebM).</p>
@@ -45,7 +45,7 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 const $=id=>document.getElementById(id), video=$('video'), file=$('file');
 const ids=['sharp','denoise','bright','contrast','color'];let url=null,raf=0;
 const defaults={sharp:15,denoise:0,bright:100,contrast:110,color:110};
-function filter(){return 'brightness('+ $('bright').value+'%) contrast('+ $('contrast').value+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px)';}
+function filter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px)';}
 function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'?'%':''));video.style.filter=filter();}
 ids.forEach(id=>$(id).addEventListener('input',update));
 $('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);update();};
@@ -53,14 +53,14 @@ file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('vid
 function setStatus(s){$('status').textContent=s;}
 $('screen').addEventListener('dragover',e=>{e.preventDefault();});
 $('screen').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);file.files=dt.files;file.onchange();}});
-function canvasFilter(){return 'brightness('+ $('bright').value+'%) contrast('+ $('contrast').value+'%) saturate('+ $('color').value+'%)';}
+function canvasFilter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px)';}
 $('export').onclick=async()=>{
  if(!video.src||!video.videoWidth){setStatus('Load a video first.');return;}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus('Video export is not supported in this browser. Try a recent Chrome browser.');return;}
  const btn=$('export');btn.disabled=true;$('progress').style.display='block';$('bar').style.width='0%';
  try{
   const sourceW=video.videoWidth,sourceH=video.videoHeight,choice=$('resolution').value;
-  let w=sourceW,h=sourceH;if(choice!=='source'){const target=Number(choice),scale=Math.min(1,target/Math.max(sourceW,sourceH));if(Math.max(sourceW,sourceH)<target){const up=target/Math.max(sourceW,sourceH);w=Math.round(sourceW*up);h=Math.round(sourceH*up);}else{w=Math.round(sourceW*scale);h=Math.round(sourceH*scale);}}
+  let w=sourceW,h=sourceH;if(choice!=='source'){const target=Number(choice),scale=target/Math.max(sourceW,sourceH);w=Math.round(sourceW*scale);h=Math.round(sourceH*scale);}
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:false});
   const stream=canvas.captureStream(30);
   let inputStream=null;try{inputStream=video.captureStream?video.captureStream():video.mozCaptureStream?.();}catch(e){}
