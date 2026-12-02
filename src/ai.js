@@ -1,5 +1,4 @@
 import { Upscaler, checkWebGPU } from 'webgpu-video-upscaler';
-import wasmUrl from 'onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url';
 
 const $ = (id) => document.getElementById(id);
 const input = $('file');
@@ -66,7 +65,7 @@ async function run(seconds) {
       output: $('aiOutput').value,
       seconds,
       modelBase: 'https://cdn.jsdelivr.net/npm/webgpu-video-upscaler@0.1.1/models/',
-      wasmUrl,
+      wasmUrl: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort-wasm-simd-threaded.jsep.wasm',
       signal: controller.signal,
       onProgress: showProgress
     });
