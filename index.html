@@ -31,7 +31,7 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 <div class="control"><label for="denoise">Smooth / denoise <output id="denoiseVal">0</output></label><input id="denoise" type="range" min="0" max="5" step=".5" value="0"></div>
 <div class="control"><label for="bright">Brightness <output id="brightVal">100%</output></label><input id="bright" type="range" min="50" max="150" value="100"></div>
 <div class="control"><label for="contrast">Contrast <output id="contrastVal">110%</output></label><input id="contrast" type="range" min="50" max="180" value="110"></div>
-<div class="control"><label for="color">Color <output id="colorVal">110%</output></label><input id="color" type="range" min="0" max="180" value="110"></div>
+<div class="control"><label for="color">Color <output id="colorVal">110%</output></label><input id="color" type="range" min="0" max="180" value="110"></div>\n<div class="control"><label for="glow">CapCut-style glow <output id="glowVal">10%</output></label><input id="glow" type="range" min="0" max="100" value="10"></div>
 <div class="control"><label for="resolution">Export size</label><select id="resolution"><option value="source">Keep original size</option><option value="1280">HD · 720p</option><option value="1920" selected>Full HD · 1080p</option></select></div>
 <button class="primary export" id="export" disabled>✦ Export enhanced video</button>
 <div class="progress" id="progress"><div id="bar"></div></div><div class="status" id="status" aria-live="polite"></div>
@@ -43,10 +43,10 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 </main>
 <script>
 const $=id=>document.getElementById(id), video=$('video'), file=$('file');
-const ids=['sharp','denoise','bright','contrast','color'];let url=null,raf=0;
-const defaults={sharp:15,denoise:0,bright:100,contrast:110,color:110};
-function filter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px)';}
-function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'?'%':''));video.style.filter=filter();}
+const ids=['sharp','denoise','bright','contrast','color','glow'];let url=null,raf=0;
+const defaults={sharp:15,denoise:0,bright:100,contrast:110,color:110,glow:10};
+function filter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px) drop-shadow(0 0 '+(Number($('glow').value)*.22)+'px rgba(171,132,255,'+(Number($('glow').value)/100*.55)+'))';}
+function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'||id==='glow'?'%':''));video.style.filter=filter();}
 ids.forEach(id=>$(id).addEventListener('input',update));
 $('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);update();};
 file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('video/')){setStatus('Please choose a video file.');return;}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;video.style.display='block';$('placeholder').classList.add('hidden');$('fileInfo').textContent=f.name.length>25?f.name.slice(0,22)+'…':f.name;$('export').disabled=false;$('reset').disabled=false;update();setStatus('Video ready. Adjust the controls and preview.');};
@@ -61,7 +61,7 @@ $('export').onclick=async()=>{
  try{
   const sourceW=video.videoWidth,sourceH=video.videoHeight,choice=$('resolution').value;
   let w=sourceW,h=sourceH;if(choice!=='source'){const target=Number(choice),scale=target/Math.max(sourceW,sourceH);w=Math.round(sourceW*scale);h=Math.round(sourceH*scale);}
-  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:false});
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:false});const glowCanvas=document.createElement('canvas');glowCanvas.width=Math.max(1,Math.round(w/6));glowCanvas.height=Math.max(1,Math.round(h/6));const glowCtx=glowCanvas.getContext('2d');
   const stream=canvas.captureStream(30);
   let inputStream=null;try{inputStream=video.captureStream?video.captureStream():video.mozCaptureStream?.();}catch(e){}
   if(inputStream)inputStream.getAudioTracks().forEach(t=>stream.addTrack(t));
@@ -71,7 +71,7 @@ $('export').onclick=async()=>{
   const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Recording failed'));});
   const wasPaused=video.paused;const start=video.currentTime;video.currentTime=0;await new Promise(resolve=>{video.onseeked=resolve; if(video.currentTime===0)resolve();});
   recorder.start(500);video.playbackRate=1;await video.play();
-  const draw=()=>{if(recorder.state!=='recording')return;ctx.filter=canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';const p=video.duration?Math.min(100,video.currentTime/video.duration*100):0;$('bar').style.width=p+'%';if(!video.ended)raf=requestAnimationFrame(draw);};
+  const draw=()=>{if(recorder.state!=='recording')return;ctx.filter=canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';const glow=Number($('glow').value)/100;if(glow>0){glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='blur(3px) brightness(1.45)';glowCtx.drawImage(video,0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='none';ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.38;ctx.drawImage(glowCanvas,0,0,w,h);ctx.restore();}const p=video.duration?Math.min(100,video.currentTime/video.duration*100):0;$('bar').style.width=p+'%';if(!video.ended)raf=requestAnimationFrame(draw);};
   draw();await new Promise(resolve=>{video.onended=resolve;recorder.onstop=resolve;});
   if(recorder.state==='recording')recorder.stop();await stopped;
   cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());if(inputStream)inputStream.getTracks().forEach(t=>t.stop());
