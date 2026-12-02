@@ -1,0 +1,17 @@
+{
+  "name": "noizzy-hd",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "mediabunny": "1.65.2",
+    "onnxruntime-web": "1.20.1",
+    "webgpu-video-upscaler": "0.1.1"
+  },
+  "devDependencies": {
+    "vite": "7.3.7"
+  }
+}
