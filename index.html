@@ -27,6 +27,7 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 </div>
 <aside class="panel controls">
 <div class="control-head"><h2>Enhancement tools</h2><span class="small">LIVE</span></div>
+<div class="control"><label for="preset">Enhancement preset</label><select id="preset"><option value="custom">Custom</option><option value="gaming" selected>Gaming Reel · Vibrant</option><option value="natural">Natural · Clean</option><option value="soft">Soft · Smooth</option></select></div>
 <div class="control"><label for="sharp">Detail boost <output id="sharpVal">15</output></label><input id="sharp" type="range" min="0" max="100" value="15"></div>
 <div class="control"><label for="denoise">Smooth / denoise <output id="denoiseVal">0</output></label><input id="denoise" type="range" min="0" max="5" step=".5" value="0"></div>
 <div class="control"><label for="bright">Brightness <output id="brightVal">100%</output></label><input id="bright" type="range" min="50" max="150" value="100"></div>
@@ -46,10 +47,13 @@ button,.file-button{border:0;border-radius:11px;padding:11px 16px;font-weight:75
 const $=id=>document.getElementById(id), video=$('video'), photo=$('photo'), file=$('file');
 const ids=['sharp','denoise','bright','contrast','color','glow'];let url=null,raf=0,showingOriginal=false,mediaType='';
 const defaults={sharp:15,denoise:0,bright:100,contrast:110,color:110,glow:10};
+const presets={gaming:{sharp:35,denoise:0,bright:105,contrast:125,color:135,glow:5},natural:{sharp:18,denoise:0,bright:102,contrast:108,color:108,glow:0},soft:{sharp:10,denoise:1,bright:103,contrast:108,color:112,glow:8}};
+$('preset').onchange=()=>{const p=presets[$('preset').value];if(!p)return;Object.entries(p).forEach(([k,v])=>$(k).value=v);showingOriginal=false;$('compare').textContent='Show original';update();setStatus('Preset applied. Fine-tune any slider you like.');};
+ids.forEach(id=>$(id).addEventListener('input',()=>{$('preset').value='custom';}));
 function filter(){const detail=Number($('sharp').value)*.12;return 'brightness('+ $('bright').value+'%) contrast('+(Number($('contrast').value)+detail)+'%) saturate('+ $('color').value+'%) blur('+ $('denoise').value+'px) drop-shadow(0 0 '+(Number($('glow').value)*.22)+'px rgba(171,132,255,'+(Number($('glow').value)/100*.55)+'))';}
 function update(){ids.forEach(id=>$(id+'Val').textContent=$(id).value+(id==='bright'||id==='contrast'||id==='color'||id==='glow'?'%':''));video.style.filter=showingOriginal?'none':filter();photo.style.filter=showingOriginal?'none':filter();}
 ids.forEach(id=>$(id).addEventListener('input',update));
-$('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);showingOriginal=false;$('compare').textContent='Show original';update();};
+$('reset').onclick=()=>{ids.forEach(id=>$(id).value=defaults[id]);$('preset').value='custom';showingOriginal=false;$('compare').textContent='Show original';update();};
 $('compare').onclick=()=>{showingOriginal=!showingOriginal;$('compare').textContent=showingOriginal?'Show enhanced':'Show original';update();};
 file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('video/')&&!f.type.startsWith('image/')){setStatus('Choose a photo or video file.');return;}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);mediaType=f.type.startsWith('image/')?'image':'video';video.pause();video.removeAttribute('src');video.load();video.style.display='none';photo.style.display='none';$('placeholder').classList.add('hidden');if(mediaType==='image'){photo.onload=()=>{photo.style.display='block';};photo.onerror=()=>setStatus('Could not open this photo format. Try JPG or PNG.');photo.src=url;}else{video.src=url;video.style.display='block';}$('fileInfo').textContent=f.name.length>25?f.name.slice(0,22)+'…':f.name;$('export').disabled=false;$('reset').disabled=false;$('compare').disabled=false;showingOriginal=false;$('compare').textContent='Show original';$('export').textContent=mediaType==='image'?'✦ Download enhanced photo':'✦ Export enhanced video';update();setStatus(mediaType==='image'?'Photo ready. Adjust it and download.':'Video ready. Adjust the controls and preview.');};
 function setStatus(s){$('status').textContent=s;}
