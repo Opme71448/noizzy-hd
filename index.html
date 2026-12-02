@@ -126,12 +126,12 @@ $('export').onclick=async()=>{
   let w=sourceW,h=sourceH;
   if(choice!=='source'){const scale=Number(choice)/Math.max(sourceW,sourceH);w=Math.round(sourceW*scale);h=Math.round(sourceH*scale);}
   // Keep the browser workload manageable on phones.
-  const maxPixels=1920*1080,scaleDown=Math.min(1,Math.sqrt(maxPixels/(w*h)));w=Math.max(2,Math.round(w*scaleDown/2)*2);h=Math.max(2,Math.round(h*scaleDown/2)*2);
+  const maxPixels=1280*720,scaleDown=Math.min(1,Math.sqrt(maxPixels/(w*h)));w=Math.max(2,Math.round(w*scaleDown/2)*2);h=Math.max(2,Math.round(h*scaleDown/2)*2);
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d',{alpha:false});
   const glowCanvas=document.createElement('canvas');glowCanvas.width=Math.max(1,Math.round(w/8));glowCanvas.height=Math.max(1,Math.round(h/8));
   const glowCtx=glowCanvas.getContext('2d');
-  stream=canvas.captureStream(30);
+  stream=canvas.captureStream(24);
   try{inputStream=video.captureStream?video.captureStream():video.mozCaptureStream?.();}catch(e){}
   if(inputStream)inputStream.getAudioTracks().forEach(t=>stream.addTrack(t));
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
@@ -144,7 +144,7 @@ $('export').onclick=async()=>{
    if(recorder.state!=='recording')return;
    ctx.filter=showingOriginal?'none':canvasFilter();ctx.drawImage(video,0,0,w,h);ctx.filter='none';
    const glow=showingOriginal?0:Number($('glow').value)/100;
-   if(glow>0){glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='blur(2px) brightness(1.35)';glowCtx.drawImage(video,0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='none';ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.32;ctx.drawImage(glowCanvas,0,0,w,h);ctx.restore();}
+   if(glow>0.01){glowCtx.clearRect(0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='blur(2px) brightness(1.35)';glowCtx.drawImage(video,0,0,glowCanvas.width,glowCanvas.height);glowCtx.filter='none';ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=glow*.32;ctx.drawImage(glowCanvas,0,0,w,h);ctx.restore();}
    const p=video.duration?Math.min(99,video.currentTime/video.duration*100):0;$('bar').style.width=p+'%';
   };
   const drawVideoFrame=()=>{
@@ -155,14 +155,19 @@ $('export').onclick=async()=>{
   };
   video.controls=false;
   const playbackFinished=new Promise(resolve=>video.addEventListener('ended',resolve,{once:true}));
-  recorder.start(1000);setStatus('Exporting… keep this page open until it finishes.');
+  drawFrame();
+  recorder.start();setStatus('Exporting at a phone-friendly 24 FPS… keep this page open until it finishes.');
   if(video.requestVideoFrameCallback)frameCallbackId=video.requestVideoFrameCallback(drawVideoFrame);else rafId=requestAnimationFrame(drawVideoFrame);
   await video.play();
   await playbackFinished;
-  if(recorder.state==='recording')recorder.stop();
+  // Flush the final decoded frame and give MediaRecorder time to finalize its WebM container.
+  drawFrame();
+  if(video.duration>1 && video.currentTime<video.duration-0.75)throw new Error('Playback ended before the full video finished. Try exporting again.');
+  await new Promise(resolve=>setTimeout(resolve,300));
+  if(recorder.state==='recording'){try{recorder.requestData();}catch(e){}recorder.stop();}
   await stopped;if(frameCallbackId&&video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(frameCallbackId);cancelAnimationFrame(rafId);
   const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
-  if(!blob.size)throw new Error('No video data was created. Try a shorter clip.');
+  if(blob.size<5000)throw new Error('The browser produced an empty or incomplete video. Keep the page open during export and try again.');
   const out=URL.createObjectURL(blob),a=document.createElement('a');a.href=out;a.download='noizzy-hd-enhanced.webm';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(out),60000);
   $('bar').style.width='100%';setStatus('Export complete! Your enhanced video has been saved.');
  }catch(err){if(err.name==='NotAllowedError')setStatus('Tap play on the video once, then try exporting again.');else setStatus('Export issue: '+(err.message||'Please try a shorter clip.'));}
