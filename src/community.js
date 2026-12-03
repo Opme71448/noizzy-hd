@@ -10,7 +10,37 @@ function report(category, reported=null){const details=prompt('Tell us briefly w
 function addMessage(target,row){if(seen.has(row.id))return;seen.add(row.id);const el=$(target);if(!el)return;const item=document.createElement('div');item.className='msg'+(row.sender_id===me.id?' mine':'');item.innerHTML='<strong>'+escapeHTML(row.username||'Member')+'</strong><p>'+escapeHTML(row.body)+'</p>';el.appendChild(item);el.scrollTop=el.scrollHeight;}
 async function loadGlobal(){const {data,error}=await supabase.from('last_memory_messages').select('id,sender_id,body,created_at').is('recipient_id',null).order('created_at',{ascending:true}).limit(100);if(error){status('globalStatus','Could not load messages. Refresh and try again.',true);return;}for(const row of data||[]){const {data:p}=await supabase.from('onlyfriends_profiles').select('username').eq('id',row.sender_id).maybeSingle();addMessage('globalMessages',{...row,username:p?.username||'Member'});}}
 async function startGlobal(){if(globalChannel)return;await loadGlobal();globalChannel=supabase.channel('global-chat');globalChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'last_memory_messages',filter:'recipient_id=is.null'},async payload=>{const row=payload.new;const {data:p}=await supabase.from('onlyfriends_profiles').select('username').eq('id',row.sender_id).maybeSingle();addMessage('globalMessages',{...row,username:p?.username||'Member'});}).subscribe();}
-async function sendMessage(recipient=null){const input=$(recipient?'privateInput':'globalInput'),body=input.value.trim();if(!body)return;if(body.length>500)return;const payload={sender_id:me.id,recipient_id:recipient,body};const {error}=await supabase.from('last_memory_messages').insert(payload);if(error){status(recipient?'privateStatus':'globalStatus','Message not sent. Please try again.',true);return;}input.value='';}
+async function sendMessage(recipient=null){
+  const isPrivate = !!recipient;
+  const input = $(isPrivate ? 'privateInput' : 'globalInput');
+  const button = $(isPrivate ? 'privateSend' : 'globalSend');
+  const statusId = isPrivate ? 'privateStatus' : 'globalStatus';
+  const body = input.value.trim();
+  if (!body || body.length > 500) return;
+
+  button.disabled = true;
+  status(statusId, 'Sending…');
+  try {
+    const { data, error } = await supabase
+      .from('last_memory_messages')
+      .insert({ sender_id: me.id, recipient_id: recipient, body })
+      .select('id,sender_id,body,created_at')
+      .single();
+    if (error) throw error;
+
+    input.value = '';
+    addMessage(isPrivate ? 'privateMessages' : 'globalMessages', {
+      ...data,
+      username
+    });
+    status(statusId, 'Message sent.');
+  } catch (error) {
+    status(statusId, 'Message not sent: ' + (error?.message || 'Please try again.'), true);
+    console.error('Last Memory message send failed:', error);
+  } finally {
+    button.disabled = false;
+  }
+}
 async function findUser(){const name=$('targetUsername').value.trim();if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)){status('privateStatus','Enter an exact username (3–20 letters, numbers or _).',true);return;}status('privateStatus','Looking…');const {data,error}=await supabase.rpc('find_last_memory_user',{p_username:name});if(error||!data?.length){status('privateStatus','No account found with that username.',true);return;}const person=data[0];if(person.user_id===me.id){status('privateStatus','That is your own account.');return;}const {data:blocks}=await supabase.from('last_memory_blocks').select('blocked_id').or('and(blocker_id.eq.'+me.id+',blocked_id.eq.'+person.user_id+'),and(blocker_id.eq.'+person.user_id+',blocked_id.eq.'+me.id+')');if(blocks?.length){status('privateStatus','Private chat unavailable because one account has blocked the other.',true);return;}activePrivate=person.user_id;activePrivateName=person.username;$('privateHeading').textContent='@'+person.username;$('privateChat').classList.remove('hidden');$('privateMessages').innerHTML='';status('privateStatus','Private chat opened.');await loadPrivate();if(privateChannel)await supabase.removeChannel(privateChannel);privateChannel=supabase.channel('dm:'+ [me.id,activePrivate].sort().join(':'),{config:{private:true}});privateChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'last_memory_messages'},async p=>{const m=p.new;if((m.sender_id===me.id&&m.recipient_id===activePrivate)||(m.sender_id===activePrivate&&m.recipient_id===me.id)){const {data:u}=await supabase.from('onlyfriends_profiles').select('username').eq('id',m.sender_id).maybeSingle();addMessage('privateMessages',{...m,username:u?.username||'Member'});}}).subscribe();}
 async function loadPrivate(){const {data,error}=await supabase.from('last_memory_messages').select('id,sender_id,recipient_id,body,created_at').or('and(sender_id.eq.'+me.id+',recipient_id.eq.'+activePrivate+'),and(sender_id.eq.'+activePrivate+',recipient_id.eq.'+me.id+')').order('created_at',{ascending:true}).limit(100);if(error){status('privateStatus','Could not load private messages.',true);return;}for(const m of data||[]){const {data:u}=await supabase.from('onlyfriends_profiles').select('username').eq('id',m.sender_id).maybeSingle();addMessage('privateMessages',{...m,username:u?.username||'Member'});}}
 async function blockCurrent(){if(!activePrivate)return;if(!confirm('Block @'+activePrivateName+'? They will not be able to start a private chat with you.'))return;const {error}=await supabase.from('last_memory_blocks').insert({blocker_id:me.id,blocked_id:activePrivate});status('privateStatus',error?'Could not block this account.':'Account blocked. Private chat closed.',!!error);if(!error){$('privateChat').classList.add('hidden');activePrivate=null;}}
@@ -25,3 +55,9 @@ async function leaveRoom(){for(const id of [...peers.keys()]){sendSignal(id,'lea
 async function boot(user,name){if(me?.id===user.id){username=name;return;}me=user;username=name;$('app').classList.remove('hidden');$('openAccount').classList.add('hidden');$('helloUser').textContent='Signed in as @'+name;await startGlobal();await loadRooms();}
 document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===btn));['global','private','voice'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==btn.dataset.view));}));$('globalSend').onclick=()=>sendMessage();$('globalInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});$('findUser').onclick=findUser;$('privateSend').onclick=()=>sendMessage(activePrivate);$('privateInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage(activePrivate);});$('blockUser').onclick=blockCurrent;$('reportUser').onclick=()=>report('harassment',activePrivate);$('reportGlobal').onclick=()=>report('other');$('muteVoice').onclick=()=>{if(!localStream)return;muted=!muted;localStream.getAudioTracks().forEach(t=>t.enabled=!muted);$('muteVoice').textContent=muted?'Unmute mic':'Mute mic';status('voiceState',muted?'Muted':'Mic on');};$('leaveVoice').onclick=leaveRoom;window.addEventListener('beforeunload',()=>{if(localStream)localStream.getTracks().forEach(t=>t.stop());});});
 window.addEventListener('lastmemory:ready',e=>boot(e.detail.user,e.detail.username));
+// auth.js may finish restoring a saved session before this module attaches
+// its event listener. Recover the current account state in that case.
+if (window.lastMemoryAccount?.user && window.lastMemoryAccount?.username) {
+  boot(window.lastMemoryAccount.user, window.lastMemoryAccount.username)
+    .catch(error => status('appStatus', 'Could not open the community. Refresh and try again.', true));
+}
