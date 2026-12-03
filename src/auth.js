@@ -72,31 +72,26 @@ async function syncCurrentUser(user) {
   }
 }
 
-$('openAccount').addEventListener('click', async () => {
-  const button = $('openAccount');
-  button.disabled = true;
-  button.textContent = 'Opening…';
-  try {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
-    await syncCurrentUser(data.session?.user || null);
-    // Always open the account panel. Returning members see their signed-in
-    // state; new members see the username form.
-    modal.classList.remove('hidden');
-    if (!(currentUser && currentUsername)) $('accountUsername').focus();
-  } catch (error) {
-    modal.classList.remove('hidden');
-    message(error?.message || 'Could not open account setup. Please try again.', true);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Get started';
-  }
+$('openAccount').addEventListener('click', () => {
+  // Open immediately; never make the UI wait for a network request.
+  modal.classList.remove('hidden');
+  if (!(currentUser && currentUsername)) $('accountUsername').focus();
+  supabase.auth.getSession()
+    .then(({ data, error }) => {
+      if (error) throw error;
+      return syncCurrentUser(data.session?.user || null);
+    })
+    .catch(error => message(error?.message || 'Could not check your account. Try again.', true));
 });
 
-$('accountButton').addEventListener('click', async () => {
-  const { data } = await supabase.auth.getSession();
-  await syncCurrentUser(data.session?.user || null);
+$('accountButton').addEventListener('click', () => {
   modal.classList.remove('hidden');
+  supabase.auth.getSession()
+    .then(({ data, error }) => {
+      if (error) throw error;
+      return syncCurrentUser(data.session?.user || null);
+    })
+    .catch(error => message(error?.message || 'Could not check your account. Try again.', true));
 });
 $('accountClose').addEventListener('click', () => modal.classList.add('hidden'));
 $('accountDone').addEventListener('click', () => modal.classList.add('hidden'));
@@ -161,5 +156,14 @@ supabase.auth.onAuthStateChange((_event, session) => {
   else showAccount(null);
 });
 
-const { data: initial } = await supabase.auth.getSession();
-await syncCurrentUser(initial.session?.user || null);
+// Restore the session in the background. Do not use top-level await here:
+// it can delay DOMContentLoaded and leave every community button unbound.
+supabase.auth.getSession()
+  .then(({ data, error }) => {
+    if (error) throw error;
+    return syncCurrentUser(data.session?.user || null);
+  })
+  .catch(error => {
+    console.error('Last Memory session restore failed:', error);
+    message('Could not restore your account. You can still open account setup.', true);
+  });
