@@ -24,6 +24,9 @@ function showAccount(user, username = null) {
   currentUser = user || null;
   currentUsername = username;
   const logged = !!(user && username);
+  // Keep the latest account state available so community.js can recover
+  // if its module listener starts after this event has already fired.
+  window.lastMemoryAccount = logged ? { user, username } : null;
   form.classList.toggle('hidden', logged);
   signedIn.classList.toggle('hidden', !logged);
   $('accountTitle').textContent = logged ? 'You’re in!' : 'Choose your username';
@@ -70,9 +73,28 @@ async function syncCurrentUser(user) {
 }
 
 $('openAccount').addEventListener('click', async () => {
-  const { data } = await supabase.auth.getSession();
-  await syncCurrentUser(data.session?.user || null);
-  modal.classList.remove('hidden');
+  const button = $('openAccount');
+  button.disabled = true;
+  button.textContent = 'Opening…';
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    await syncCurrentUser(data.session?.user || null);
+    // Returning members go straight into the community instead of seeing
+    // the signup form again.
+    if (currentUser && currentUsername) {
+      modal.classList.add('hidden');
+      return;
+    }
+    modal.classList.remove('hidden');
+    $('accountUsername').focus();
+  } catch (error) {
+    modal.classList.remove('hidden');
+    message(error?.message || 'Could not open account setup. Please try again.', true);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Get started';
+  }
 });
 
 $('accountButton').addEventListener('click', async () => {
