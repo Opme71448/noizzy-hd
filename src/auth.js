@@ -28,7 +28,7 @@ function showAccount(user, username = null) {
   signedIn.classList.toggle('hidden', !logged);
   $('accountTitle').textContent = logged ? 'You’re in!' : 'Choose your username';
   $('accountIntro').textContent = logged
-    ? 'Your OnlyFriends account is active on this browser.'
+    ? 'Your Last Memory account is active on this browser.'
     : 'No password. Your username is permanently linked to this browser.';
   if (logged) {
     $('accountWelcome').textContent = 'Signed in as @' + username;
