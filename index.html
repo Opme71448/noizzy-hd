@@ -13,6 +13,26 @@ main{width:min(1100px,100%);margin:auto;padding:24px 16px 50px}.topline{display:
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.tab{background:#160e25;color:#cbbde0;border:1px solid #38234e}.tab.active{background:#4a2675;border-color:#a56bff;color:#fff}
 .panel{background:#120c1eeb;border:1px solid #503477;border-radius:16px;padding:18px;box-shadow:0 15px 50px #0005}.layout{display:grid;grid-template-columns: minmax(0,1fr) 270px;gap:16px}.messages{height:360px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 3px}.msg{background:#211431;border:1px solid #38254f;border-radius:12px;padding:9px 12px;max-width:90%;overflow-wrap:anywhere}.msg.mine{align-self:flex-end;background:#382052}.msg strong{color:#d4b7ff;font-size:12px}.msg p{margin:3px 0 0;white-space:pre-wrap}.composer{display:flex;gap:8px;margin-top:12px}.composer input,.searchrow input{min-width:0;flex:1;background:#0c0715;color:white;border:1px solid #563c76;border-radius:10px;padding:12px;font:inherit}.roomlist{display:grid;gap:9px}.room{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;background:#1b112b;border:1px solid #44305d;color:#fff;padding:13px;border-radius:12px}.room.selected{border-color:#bd8cff;background:#34204c}.room small{display:block;color:#aa9bbd;font-weight:400}.roomgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.screen-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}.shared-screen{width:100%;max-height:420px;object-fit:contain;background:#05030a;border:1px solid #68459a;border-radius:12px}.screen-label{font-size:11px;color:#c6a1ff;margin:8px 0 4px}.roomcard{background:#1b112b;border:1px solid #44305d;border-radius:14px;padding:14px}.roomcard h3{margin:3px 0}.roomcard p{color:#b8aaca;font-size:12px;min-height:35px}.status{color:#bda6df;font-size:12px;min-height:20px;margin-top:8px}.online{color:#9ce8d1}.userrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}.account-modal{position:fixed;inset:0;z-index:20;background:#080313e8;display:grid;place-items:center;padding:16px}.account-modal.hidden{display:none}.account-card{position:relative;width:min(420px,100%);background:#1b1030;border:1px solid #68459a;border-radius:20px;padding:26px;box-shadow:0 24px 90px #000b}.account-card h2{margin:8px 0}.account-card label{display:block;margin:14px 0 6px;font-size:13px}.account-card input{width:100%;padding:13px;border-radius:10px;border:1px solid #68459a;background:#100820;color:#fff;font:inherit}.account-card button{width:100%;margin-top:12px}.account-card .account-close{position:absolute;right:14px;top:10px;width:38px;margin:0;font-size:24px;background:transparent;color:#fff}.note{font-size:12px;color:#aaa5c0;line-height:1.5}.foot{text-align:center;color:#77718e;font-size:11px;padding:18px}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.roomgrid{grid-template-columns:1fr 1fr}.messages{height:48vh;min-height:250px}}@media(max-width:430px){.roomgrid{grid-template-columns:1fr}.composer{flex-wrap:wrap}.composer input{flex-basis:100%}}
+
+/* Discord-style server and channel navigation */
+.discord-shell{display:grid;grid-template-columns:232px minmax(0,1fr);gap:14px;align-items:start}
+.server-sidebar{position:sticky;top:86px;align-self:start;min-height:480px;padding:16px 12px;background:linear-gradient(180deg,#171025f5,#0d0916f5);border:1px solid #493064;border-radius:16px;box-shadow:0 16px 45px #0006}
+.server-heading{display:flex;align-items:center;gap:10px;padding:4px 7px 16px;border-bottom:1px solid #493360}
+.server-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#7138d5,#c18aff);font-size:20px}
+.server-heading strong{display:block;font-size:14px}.server-heading small{color:#a99abf;font-size:10px}
+.channel-category{display:flex;align-items:center;justify-content:space-between;margin:18px 7px 7px;color:#9d8caf;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.channel-category span:last-child{font-size:17px;color:#c7a6f3}
+.tabs.discord-tabs{display:grid;gap:5px;margin:0}
+.discord-tabs .tab{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:1px solid transparent;background:transparent;color:#bdb0ce;border-radius:9px}
+.discord-tabs .tab:hover{background:#261936;color:#fff}
+.discord-tabs .tab.active{background:linear-gradient(90deg,#452568,#302044);border-color:#7950a2;color:#fff;box-shadow:inset 3px 0 #bd8cff}
+.channel-icon{width:19px;text-align:center;font-size:16px}
+.sidebar-note{margin:20px 5px 0;padding:11px;border:1px solid #38264b;border-radius:10px;background:#100a1b;color:#9e90b1;font-size:11px}
+.channel-main{min-width:0}
+.channel-topbar{display:flex;align-items:center;gap:9px;margin:0 0 13px;padding:11px 15px;border:1px solid #493360;border-radius:12px;background:#140d20e8;color:#d9c9ee}
+.channel-topbar b{font-size:14px}.channel-topbar span{color:#9887aa;font-size:12px}
+@media(max-width:760px){.discord-shell{grid-template-columns:1fr;gap:10px}.server-sidebar{position:relative;top:auto;min-height:0;padding:10px}.server-heading{padding-bottom:9px}.channel-category{margin:10px 5px 5px}.tabs.discord-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.discord-tabs .tab{justify-content:center;flex-direction:column;gap:3px;padding:8px 3px;font-size:11px}.channel-icon{font-size:17px}.sidebar-note{display:none}.channel-topbar{margin-bottom:10px}}
+
 </style>
 </head>
 <body>
@@ -21,7 +41,22 @@ main{width:min(1100px,100%);margin:auto;padding:24px 16px 50px}.topline{display:
 <section class="welcome"><div class="eyebrow">YOUR SPACE · YOUR PEOPLE</div><h1>Welcome to<br><span>Last Memory</span></h1><p class="muted">Find your people. Share a moment. Make a memory.</p><button id="openAccount" class="primary">Get started</button></section>
 <section id="app" class="hidden">
 <div class="topline"><div><div class="eyebrow">LAST MEMORY COMMUNITY</div><h2 style="margin:3px 0">Your space</h2><div class="muted" id="helloUser">Sign in to join the community.</div></div><span class="status" id="appStatus" aria-live="polite"></span></div>
-<nav class="tabs"><button class="tab active" data-view="global">Global Chat</button><button class="tab" data-view="private">Private Chat</button><button class="tab" data-view="voice">Voice Rooms</button></nav>
+<div class="discord-shell">
+<aside class="server-sidebar">
+  <div class="server-heading"><div class="server-mark">✦</div><div><strong>Last Memory</strong><small>COMMUNITY SERVER</small></div></div>
+  <div class="channel-category"><span>TEXT CHANNELS</span><span>＋</span></div>
+  <nav class="tabs discord-tabs" aria-label="Server channels">
+    <button class="tab active" data-view="global"><span class="channel-icon">#</span><span>global-chat</span></button>
+    <button class="tab" data-view="private"><span class="channel-icon">✉</span><span>private-chat</span></button>
+  </nav>
+  <div class="channel-category"><span>VOICE CHANNELS</span><span>＋</span></div>
+  <nav class="tabs discord-tabs" aria-label="Voice channels">
+    <button class="tab" data-view="voice"><span class="channel-icon">🔊</span><span>voice-rooms</span></button>
+  </nav>
+  <div class="sidebar-note">Be kind. Respect boundaries. Never share personal information.</div>
+</aside>
+<div class="channel-main">
+<div class="channel-topbar"><b id="channelTitle"># global-chat</b><span>Last Memory community</span></div>
 <div id="globalView" class="layout">
 <div class="panel"><div class="userrow"><h3 style="margin:0">🌌 Global Chat</h3><span class="muted">Everyone can join</span></div><div id="globalMessages" class="messages" aria-live="polite"></div><div class="composer"><input id="globalInput" maxlength="500" placeholder="Write something kind…"><button id="globalSend" class="primary">Send</button></div><div class="status" id="globalStatus">Be respectful. Don't share personal information.</div></div>
 <aside class="panel"><h3 style="margin-top:0">Community rules</h3><p class="muted">• Be respectful<br>• Never share your address, school, phone number or passwords<br>• Don't pressure anyone to move off-site<br>• Block and report uncomfortable behaviour</p><button class="secondary" id="reportGlobal">Report a problem</button></aside>
@@ -32,6 +67,7 @@ main{width:min(1100px,100%);margin:auto;padding:24px 16px 50px}.topline{display:
 </div>
 <div id="voiceView" class="hidden">
 <div class="panel"><div class="userrow"><h3 style="margin:0">🎙 Voice rooms</h3><span class="muted">Join only when you're comfortable</span></div><p class="muted">Choose a room. Your microphone stays off until you join and allow access. You can mute or leave whenever you want.</p><div class="roomgrid" id="roomGrid"><div class="roomcard"><h3>Loading rooms…</h3></div></div><div id="voiceActive" class="hidden" style="margin-top:16px;border-top:1px solid #493360;padding-top:14px"><div class="userrow"><strong id="voiceRoomName">Room</strong><span id="voiceState" class="status">Connecting…</span></div><div class="userrow" style="margin-top:12px"><button id="muteVoice" class="secondary">Mute mic</button><button id="shareScreen" class="primary">Share screen</button><button id="stopScreen" class="danger hidden">Stop sharing</button><button id="leaveVoice" class="danger">Leave room</button></div><div id="screenGallery" class="screen-gallery hidden"><div><div class="screen-label">YOUR SCREEN</div><video id="localScreen" class="shared-screen hidden" autoplay muted playsinline></video></div></div><div id="voicePeople" class="muted" style="margin-top:12px">No other participants yet.</div><div class="status">Voice is live only; audio is not recorded by this site.</div></div><div id="voiceStatus" class="status"></div></div>
+</div>
 </div>
 </section>
 </main><div class="foot">LAST MEMORY · BE KIND TO EACH OTHER</div>
