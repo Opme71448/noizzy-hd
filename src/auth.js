@@ -69,6 +69,12 @@ async function syncCurrentUser(user) {
   }
 }
 
+$('openAccount').addEventListener('click', async () => {
+  const { data } = await supabase.auth.getSession();
+  await syncCurrentUser(data.session?.user || null);
+  modal.classList.remove('hidden');
+});
+
 $('accountButton').addEventListener('click', async () => {
   const { data } = await supabase.auth.getSession();
   await syncCurrentUser(data.session?.user || null);
