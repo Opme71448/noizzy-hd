@@ -1,15 +1,12 @@
 {
-  "name": "noizzy-hd",
+  "name": "onlyfriends",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "build": "vite build"
   },
   "dependencies": {
-    "mediabunny": "1.65.2",
-    "onnxruntime-web": "1.20.1",
-    "webgpu-video-upscaler": "0.1.1",
     "@supabase/supabase-js": "2.119.2"
   },
   "devDependencies": {
