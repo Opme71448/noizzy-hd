@@ -30,7 +30,7 @@ function showAccount(user, username = null) {
   $('accountIntro').textContent = logged
     ? 'Your OnlyFriends account is active on this browser.'
     : 'No password. Your username is permanently linked to this browser.';
-  if (logged) $('accountWelcome').textContent = 'Signed in as @' + username;
+  if (logged) {\n    $('accountWelcome').textContent = 'Signed in as @' + username;\n    window.dispatchEvent(new CustomEvent('lastmemory:ready', { detail: { user, username } }));\n  }
   $('accountButton').textContent = logged ? '♙ @' + username : '♙ Account';
 }
 async function getProfile(user) {
