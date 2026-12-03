@@ -36,5 +36,21 @@ main{width:min(1100px,100%);margin:auto;padding:24px 16px 50px}.topline{display:
 </section>
 </main><div class="foot">LAST MEMORY · BE KIND TO EACH OTHER</div>
 <div id="accountModal" class="account-modal hidden" role="dialog" aria-modal="true"><div class="account-card"><button id="accountClose" class="account-close" aria-label="Close">×</button><div class="eyebrow">LAST MEMORY ACCOUNT</div><h2 id="accountTitle">Choose your username</h2><p id="accountIntro" class="note">No password. Your username is permanently linked to this browser.</p><div id="accountForm"><label for="accountUsername">Username</label><input id="accountUsername" autocomplete="username" minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="3–20 letters, numbers or _"><button id="accountSubmit" class="primary">Create account</button></div><div id="accountMessage" class="status" aria-live="polite"></div><p class="note">Your account stays on this browser. Clearing browser data or switching devices can permanently lock you out. There is no password or recovery option.</p><div id="accountSignedIn" class="hidden"><p id="accountWelcome"></p><button id="accountDone" class="secondary">Done</button></div></div></div>
+<script>
+/* Small UI fallback: keeps the welcome, account dialog and tabs clickable
+   even if a module fails to load. Authentication still runs in auth.js. */
+(() => {
+  const byId = id => document.getElementById(id);
+  byId('openAccount')?.addEventListener('click', () => byId('accountModal')?.classList.remove('hidden'));
+  byId('accountButton')?.addEventListener('click', () => byId('accountModal')?.classList.remove('hidden'));
+  byId('accountClose')?.addEventListener('click', () => byId('accountModal')?.classList.add('hidden'));
+  byId('accountDone')?.addEventListener('click', () => byId('accountModal')?.classList.add('hidden'));
+  byId('accountModal')?.addEventListener('click', e => { if (e.target === byId('accountModal')) byId('accountModal').classList.add('hidden'); });
+  document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('active', x === btn));
+    ['global','private','voice'].forEach(v => byId(v+'View')?.classList.toggle('hidden', v !== btn.dataset.view));
+  }));
+})();
+</script>
 <script type="module" src="./src/auth.js"></script><script type="module" src="./src/community.js"></script>
 </body></html>
