@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#100820">
-<meta name="description" content="OnlyFriends">
-<title>OnlyFriends</title>
+<meta name="description" content="Last Memory">
+<title>Last Memory</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0617;--panel:#1b1030;--line:#503477;--muted:#b9accf;--white:#fbf7ff;--purple:#a56bff;--pink:#c18aff}
 *{box-sizing:border-box}
@@ -23,10 +23,10 @@ main{min-height:calc(100vh - 130px);display:grid;place-items:center;padding:28px
 </style>
 </head>
 <body>
-<header><div class="logo">Only<span>Friends</span></div><button class="secondary" id="accountButton" type="button">♙ Account</button></header>
-<main><section class="welcome"><div class="eyebrow">YOUR SPACE · YOUR PEOPLE</div><h1>Welcome to<br><span>OnlyFriends</span></h1><p>A fresh start. More coming soon.</p><button class="primary" id="openAccount" type="button">Get started</button></section></main>
-<div class="foot">ONLYFRIENDS</div>
-<div id="accountModal" class="account-modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="account-card"><button id="accountClose" class="account-close" type="button" aria-label="Close">×</button><div class="eyebrow">ONLYFRIENDS ACCOUNT</div><h2 id="accountTitle">Choose your username</h2><p id="accountIntro" class="note">No password. Your username is permanently linked to this browser.</p><div id="accountForm"><label for="accountUsername">Username</label><input id="accountUsername" autocomplete="username" minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="3–20 letters, numbers or _"><button id="accountSubmit" class="primary" type="button">Create account</button></div><div id="accountMessage" class="status" aria-live="polite"></div><p class="note">Your account stays on this browser. Clearing browser data or switching devices can permanently lock you out. There is no password or recovery option.</p><div id="accountSignedIn" class="hidden"><p id="accountWelcome"></p><p class="note">This browser is linked to your account. There is no logout button because logging out would lose access.</p><button id="accountDone" class="secondary" type="button">Done</button></div></div></div>
+<header><div class="logo">Last<span>Memory</span></div><button class="secondary" id="accountButton" type="button">♙ Account</button></header>
+<main><section class="welcome"><div class="eyebrow">YOUR SPACE · YOUR PEOPLE</div><h1>Welcome to<br><span>Last Memory</span></h1><p>A fresh start. More coming soon.</p><button class="primary" id="openAccount" type="button">Get started</button></section></main>
+<div class="foot">LAST MEMORY</div>
+<div id="accountModal" class="account-modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="account-card"><button id="accountClose" class="account-close" type="button" aria-label="Close">×</button><div class="eyebrow">LAST MEMORY ACCOUNT</div><h2 id="accountTitle">Choose your username</h2><p id="accountIntro" class="note">No password. Your username is permanently linked to this browser.</p><div id="accountForm"><label for="accountUsername">Username</label><input id="accountUsername" autocomplete="username" minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="3–20 letters, numbers or _"><button id="accountSubmit" class="primary" type="button">Create account</button></div><div id="accountMessage" class="status" aria-live="polite"></div><p class="note">Your account stays on this browser. Clearing browser data or switching devices can permanently lock you out. There is no password or recovery option.</p><div id="accountSignedIn" class="hidden"><p id="accountWelcome"></p><p class="note">This browser is linked to your account. There is no logout button because logging out would lose access.</p><button id="accountDone" class="secondary" type="button">Done</button></div></div></div>
 <script type="module" src="./src/auth.js"></script>
 <script>
 document.getElementById('openAccount').addEventListener('click',()=>document.getElementById('accountButton').click());
