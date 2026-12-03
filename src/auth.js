@@ -3,93 +3,136 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = 'https://eudftmxvzbeoeberhbty.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_6m8ItoYMROi0NTqGRXZLHg_sLTp4C_I';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
 });
+
 const $ = (id) => document.getElementById(id);
 const modal = $('accountModal');
 const form = $('accountForm');
 const signedIn = $('accountSignedIn');
-let mode = 'signup';
 let currentUser = null;
+let currentUsername = null;
 
 function message(text, error = false) {
   $('accountMessage').textContent = text;
   $('accountMessage').style.color = error ? '#ff9aab' : '#9ce8d1';
 }
-function usernameEmail(username) {
-  return username.trim().toLowerCase() + '@accounts.noizzy-hd.app';
-}
 function validUsername(value) {
   return /^[a-zA-Z0-9_]{3,20}$/.test(value);
 }
-function setMode(next) {
-  mode = next;
-  $('accountTitle').textContent = next === 'signup' ? 'Create your account' : 'Welcome back';
-  $('accountIntro').textContent = next === 'signup'
-    ? 'One-time signup. Use your username and password next time.'
-    : 'Log in with the username you registered.';
-  $('accountConfirmLabel').classList.toggle('hidden', next !== 'signup');
-  $('accountConfirm').classList.toggle('hidden', next !== 'signup');
-  $('accountPassword').autocomplete = next === 'signup' ? 'new-password' : 'current-password';
-  $('accountSubmit').textContent = next === 'signup' ? 'Create account' : 'Log in';
-  $('accountSwitch').textContent = next === 'signup' ? 'Already have an account? Log in' : 'New here? Create an account';
-  $('accountConfirm').value = '';
-  message('');
-}
-function showAccount(user) {
+function showAccount(user, username = null) {
   currentUser = user || null;
-  const logged = !!user;
+  currentUsername = username;
+  const logged = !!(user && username);
   form.classList.toggle('hidden', logged);
   signedIn.classList.toggle('hidden', !logged);
-  if (logged) $('accountWelcome').textContent = 'Signed in as @' + (user.user_metadata?.username || user.email?.split('@')[0] || 'user');
-  $('accountButton').textContent = logged ? '♙ @' + (user.user_metadata?.username || 'Account') : '♙ Account';
+  $('accountTitle').textContent = logged ? 'You’re in!' : 'Choose your username';
+  $('accountIntro').textContent = logged
+    ? 'Your OnlyFriends account is active on this browser.'
+    : 'No password. Your username is permanently linked to this browser.';
+  if (logged) $('accountWelcome').textContent = 'Signed in as @' + username;
+  $('accountButton').textContent = logged ? '♙ @' + username : '♙ Account';
 }
+async function getProfile(user) {
+  const { data, error } = await supabase
+    .from('onlyfriends_profiles')
+    .select('username')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.username || null;
+}
+async function syncCurrentUser(user) {
+  if (!user) {
+    showAccount(null);
+    return;
+  }
+  try {
+    const username = await getProfile(user);
+    if (username) {
+      showAccount(user, username);
+    } else {
+      // Retire sessions from the previous password-based account system.
+      if (!user.is_anonymous) {
+        await supabase.auth.signOut({ scope: 'local' });
+        showAccount(null);
+        return;
+      }
+      showAccount(user);
+    }
+  } catch (error) {
+    message('Could not load your account. Please refresh and try again.', true);
+    console.error(error);
+  }
+}
+
 $('accountButton').addEventListener('click', async () => {
   const { data } = await supabase.auth.getSession();
-  showAccount(data.session?.user || null);
-  setMode('signup');
+  await syncCurrentUser(data.session?.user || null);
   modal.classList.remove('hidden');
 });
 $('accountClose').addEventListener('click', () => modal.classList.add('hidden'));
-modal.addEventListener('click', (event) => { if (event.target === modal) modal.classList.add('hidden'); });
-$('accountSwitch').addEventListener('click', () => setMode(mode === 'signup' ? 'login' : 'signup'));
+$('accountDone').addEventListener('click', () => modal.classList.add('hidden'));
+modal.addEventListener('click', (event) => {
+  if (event.target === modal) modal.classList.add('hidden');
+});
+
 $('accountSubmit').addEventListener('click', async () => {
   const username = $('accountUsername').value.trim();
-  const password = $('accountPassword').value;
-  if (!validUsername(username)) return message('Username must be 3–20 characters: letters, numbers or underscore.', true);
-  if (password.length < 8) return message('Use a password with at least 8 characters.', true);
-  if (mode === 'signup' && password !== $('accountConfirm').value) return message('Passwords do not match.', true);
+  if (!validUsername(username)) {
+    return message('Use 3–20 characters: letters, numbers or underscore.', true);
+  }
+
   const submit = $('accountSubmit');
   submit.disabled = true;
-  message(mode === 'signup' ? 'Creating your account…' : 'Logging in…');
+  message('Securing this browser and checking the username…');
+
   try {
-    const email = usernameEmail(username);
-    const result = mode === 'signup'
-      ? await supabase.auth.signUp({ email, password, options: { data: { username } } })
-      : await supabase.auth.signInWithPassword({ email, password });
-    if (result.error) throw result.error;
-    if (mode === 'signup' && !result.data.session) {
-      throw new Error('Signup confirmation is still enabled in the backend. The owner must turn off email confirmations for username-only accounts.');
+    let user = currentUser;
+    if (!user) {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      user = data.user;
+      currentUser = user;
     }
-    showAccount(result.data.user || result.data.session?.user);
-    message(mode === 'signup' ? 'Account created. You are signed in!' : 'You are signed in!');
-    if (result.data.session) setTimeout(() => modal.classList.add('hidden'), 900);
+
+    if (!user?.is_anonymous) {
+      throw new Error('This browser has an older account session. Refresh the page and try again.');
+    }
+
+    const { error } = await supabase.from('onlyfriends_profiles').insert({
+      id: user.id,
+      username
+    });
+
+    if (error) {
+      if (error.code === '23505') {
+        message('Username already exists. Please choose another one.', true);
+        return;
+      }
+      throw error;
+    }
+
+    showAccount(user, username);
+    message('Username reserved! This browser is now linked to @' + username + '.');
   } catch (error) {
-    const raw = error?.message || 'Something went wrong.';
-    const friendly = /already registered|already exists/i.test(raw) ? 'That username is already taken. Try logging in.' : raw;
-    message(friendly, true);
+    const raw = error?.message || '';
+    if (/anonymous sign.?ins? (are )?disabled|anonymous provider/i.test(raw)) {
+      message('Account setup is not enabled yet. The site owner must enable Anonymous Sign-Ins in Supabase Authentication settings.', true);
+    } else {
+      message(raw || 'Could not create your account. Please try again.', true);
+    }
+    console.error(error);
   } finally {
     submit.disabled = false;
   }
 });
-$('accountSignOut').addEventListener('click', async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) return message(error.message, true);
-  showAccount(null);
-  setMode('login');
-  message('You have logged out.');
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  // Avoid awaiting Supabase calls inside this callback.
+  if (session?.user) queueMicrotask(() => syncCurrentUser(session.user));
+  else showAccount(null);
 });
-supabase.auth.onAuthStateChange((_event, session) => showAccount(session?.user || null));
+
 const { data: initial } = await supabase.auth.getSession();
-showAccount(initial.session?.user || null);
-setMode('signup');
+await syncCurrentUser(initial.session?.user || null);
