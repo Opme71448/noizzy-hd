@@ -80,14 +80,10 @@ $('openAccount').addEventListener('click', async () => {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     await syncCurrentUser(data.session?.user || null);
-    // Returning members go straight into the community instead of seeing
-    // the signup form again.
-    if (currentUser && currentUsername) {
-      modal.classList.add('hidden');
-      return;
-    }
+    // Always open the account panel. Returning members see their signed-in
+    // state; new members see the username form.
     modal.classList.remove('hidden');
-    $('accountUsername').focus();
+    if (!(currentUser && currentUsername)) $('accountUsername').focus();
   } catch (error) {
     modal.classList.remove('hidden');
     message(error?.message || 'Could not open account setup. Please try again.', true);
