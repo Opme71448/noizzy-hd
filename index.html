@@ -21,7 +21,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:999px;pad
 <div class="status" id="connection">Connecting…</div>
 </aside>
 <main class="main">
-<div class="topbar"><div class="hint">Your music, collected in one place.</div><div><button class="ghost small" id="shareBtn">↗ Share playlist</button></div></div>
+<div class="topbar"><div class="hint">Your music, collected in one place.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost small" id="roomBtn">🎧 Listening room</button><button class="ghost small" id="shareBtn">↗ Share playlist</button></div></div>
 <section class="hero">
 <div class="cover">♫</div><div><div class="eyebrow">PLAYLIST</div><h1 id="playlistName">Your soundtrack</h1><div class="sub" id="playlistInfo">A little space for the songs you love.</div><div class="actions"><button id="playAll">▶ Play</button><button class="ghost" id="addSongBtn">＋ Add song</button><button class="ghost" id="newPlaylistBtn">＋ New playlist</button></div></div>
 </section>
@@ -37,13 +37,14 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:999px;pad
 </footer>
 <audio id="audio" preload="metadata"></audio>
 <div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">Add a song</h2><p id="modalDesc">Add a title and a direct audio file URL.</p><div class="field" id="titleField"><label for="titleInput">SONG NAME</label><input id="titleInput" maxlength="120" placeholder="Song name"></div><div class="field" id="urlField"><label for="urlInput">AUDIO URL</label><input id="urlInput" type="url" placeholder="https://example.com/song.mp3"></div><div class="field" id="playlistField" style="display:none"><label for="playlistInput">PLAYLIST NAME</label><input id="playlistInput" maxlength="60" placeholder="My playlist"></div><div class="dialog-actions"><button class="ghost" id="cancelModal">Cancel</button><button id="saveModal">Add song</button></div></div></div>
+<div class="modal" id="roomModal"><div class="dialog"><h2>Listening room</h2><p>One host controls the music. Everyone else listens in sync.</p><div class="field"><label>JOIN WITH ROOM CODE</label><input id="roomCodeInput" maxlength="8" placeholder="Enter room code" autocomplete="off"></div><div class="dialog-actions" style="justify-content:space-between"><button class="ghost" id="leaveRoomBtn">Leave room</button><div style="display:flex;gap:8px"><button class="ghost" id="closeRoomBtn">Close</button><button id="joinRoomBtn">Join</button><button id="createRoomBtn">Create room</button></div></div><p id="roomStatus" style="margin-top:14px"></p></div></div>
 <div class="toast" id="toast"></div>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const supabase=createClient('https://eudftmxvzbeoeberhbty.supabase.co','sb_publishable_6m8ItoYMROi0NTqGRXZLHg_sLTp4C_I',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
 const audio=$('audio');
-let user=null,playlists=[],activePlaylist=null,tracks=[],currentIndex=-1,shuffle=false,repeat=false,channel=null,modalMode='song';
+let user=null,playlists=[],activePlaylist=null,tracks=[],currentIndex=-1,shuffle=false,repeat=false,channel=null,modalMode='song',room=null,roomChannel=null,isApplyingRoomState=false,lastRoomPublish=0;
 const toast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2600)};
 const time=s=>{if(!Number.isFinite(s))return '0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 function safeUrl(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
@@ -59,17 +60,82 @@ function openModal(mode){modalMode=mode;$('modal').classList.add('show');$('titl
 function closeModal(){$('modal').classList.remove('show')}
 async function saveModal(){const btn=$('saveModal');btn.disabled=true;try{if(modalMode==='playlist'){const name=$('playlistInput').value.trim();if(!name)throw Error('Enter a playlist name.');const {data,error}=await supabase.from('music_playlists').insert({name,owner_id:user.id}).select().single();if(error)throw error;$('playlistInput').value='';await refreshPlaylists();await selectPlaylist(data);toast('Playlist created! Share its link.')}else{if(!activePlaylist)throw Error('Create a playlist first.');const title=$('titleInput').value.trim(),url=safeUrl($('urlInput').value.trim());if(!title)throw Error('Enter the song name.');if(!url)throw Error('Enter a valid http or https audio URL.');const {error}=await supabase.from('music_tracks').insert({playlist_id:activePlaylist.id,title,audio_url:url,added_by:user.id});if(error)throw error;$('titleInput').value='';$('urlInput').value='';await loadTracks();toast('Song added to playlist!')}closeModal()}catch(e){toast(e.message||'Something went wrong.')}finally{btn.disabled=false}}
 async function removeTrack(id){const {error}=await supabase.from('music_tracks').delete().eq('id',id);if(error)toast(error.message);else{await loadTracks();toast('Song removed.')}}
-async function playTrack(i){if(!tracks[i])return;currentIndex=i;audio.src=tracks[i].audio_url;audio.load();try{await audio.play()}catch{toast('This URL could not play. Use a direct audio file URL such as MP3 or OGG.')}setNow()}
+async function playTrack(i){if(!tracks[i])return;if(room&&room.host_id!==user?.id){toast('Only the room host controls playback.');return}currentIndex=i;audio.src=tracks[i].audio_url;audio.load();try{await audio.play()}catch{toast('This URL could not play. Use a direct audio file URL such as MP3 or OGG.')}setNow();publishRoomState(true)}
 function next(){if(!tracks.length)return;let i;if(shuffle&&tracks.length>1){do{i=Math.floor(Math.random()*tracks.length)}while(i===currentIndex)}else i=(currentIndex+1)%tracks.length;playTrack(i)}
 function previous(){if(audio.currentTime>3){audio.currentTime=0;return}playTrack((currentIndex-1+tracks.length)%tracks.length)}
 $('newPlaylistBtn').onclick=$('newSide').onclick=()=>openModal('playlist');$('addSongBtn').onclick=()=>activePlaylist?openModal('song'):openModal('playlist');$('cancelModal').onclick=closeModal;$('saveModal').onclick=saveModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
 $('playAll').onclick=()=>{if(!tracks.length){toast('Add a song first.');return}playTrack(currentIndex<0?0:currentIndex)};
 $('shareBtn').onclick=async()=>{if(!activePlaylist){toast('Create a playlist first.');return}const url=location.origin+location.pathname+'?p='+activePlaylist.id;try{await navigator.clipboard.writeText(url);toast('Playlist link copied!')}catch{prompt('Copy your playlist link:',url)}};
-$('toggleBtn').onclick=async()=>{if(currentIndex<0){if(tracks.length)playTrack(0);return}if(audio.paused){try{await audio.play()}catch{toast('Could not play this audio URL.')}}else audio.pause();setNow()};
-$('nextBtn').onclick=next;$('prevBtn').onclick=previous;$('shuffleBtn').onclick=()=>{shuffle=!shuffle;$('shuffleBtn').style.color=shuffle?'#c4b5fd':'white';toast(shuffle?'Shuffle on':'Shuffle off')};$('repeatBtn').onclick=()=>{repeat=!repeat;$('repeatBtn').style.color=repeat?'#c4b5fd':'white';toast(repeat?'Repeat on':'Repeat off')};
-audio.onplay=setNow;audio.onpause=setNow;audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play()}else if(currentIndex<tracks.length-1||shuffle)next();else setNow()};
-audio.ontimeupdate=()=>{$('currentTime').textContent=time(audio.currentTime);$('duration').textContent=time(audio.duration);$('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0};$('seek').oninput=()=>{if(audio.duration)audio.currentTime=Number($('seek').value)/1000*audio.duration};$('volume').oninput=()=>audio.volume=Number($('volume').value);
+$('toggleBtn').onclick=async()=>{if(room&&room.host_id!==user?.id){toast('Only the room host controls playback.');return}if(currentIndex<0){if(tracks.length)playTrack(0);return}if(audio.paused){try{await audio.play()}catch{toast('Could not play this audio URL.')}}else audio.pause();setNow();publishRoomState(true)};
+$('nextBtn').onclick=()=>{if(room&&room.host_id!==user?.id){toast('Only the room host controls playback.');return}next()};$('prevBtn').onclick=()=>{if(room&&room.host_id!==user?.id){toast('Only the room host controls playback.');return}previous()};$('shuffleBtn').onclick=()=>{shuffle=!shuffle;$('shuffleBtn').style.color=shuffle?'#c4b5fd':'white';toast(shuffle?'Shuffle on':'Shuffle off')};$('repeatBtn').onclick=()=>{repeat=!repeat;$('repeatBtn').style.color=repeat?'#c4b5fd':'white';toast(repeat?'Repeat on':'Repeat off')};
+audio.onplay=()=>{setNow();publishRoomState(true)};audio.onpause=()=>{setNow();publishRoomState(true)};audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play()}else if(currentIndex<tracks.length-1||shuffle)next();else setNow()};
+audio.ontimeupdate=()=>{$('currentTime').textContent=time(audio.currentTime);$('duration').textContent=time(audio.duration);$('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0;if(room&&room.host_id===user?.id&&!audio.paused)publishRoomState()};$('seek').oninput=()=>{if(room&&room.host_id!==user?.id)return;if(audio.duration){audio.currentTime=Number($('seek').value)/1000*audio.duration;publishRoomState(true)}};$('volume').oninput=()=>audio.volume=Number($('volume').value);
 $('homeNav').onclick=()=>{history.replaceState({},'',location.pathname);refreshPlaylists().catch(e=>toast(e.message))};$('libraryNav').onclick=()=>$('playlistList').scrollIntoView({behavior:'smooth'});
+
+function showRoomStatus(message){$('roomStatus').textContent=message}
+function openRoomModal(){$('roomModal').classList.add('show');showRoomStatus(room?'In room: '+room.code+' · '+(room.host_id===user.id?'You are host':'Host controls playback'):'Create a room or enter a code to join.')}
+function closeRoomModal(){$('roomModal').classList.remove('show')}
+async function publishRoomState(force=false){
+ if(!room||room.host_id!==user?.id||isApplyingRoomState)return;
+ const now=Date.now();if(!force&&now-lastRoomPublish<3000)return;lastRoomPublish=now;
+ const track=tracks[currentIndex];
+ const {error}=await supabase.from('music_rooms').update({current_track_id:track?.id||null,current_position:Number(audio.currentTime||0),is_playing:!audio.paused,updated_at:new Date().toISOString()}).eq('id',room.id);
+ if(error)console.warn('Room sync:',error.message);
+}
+async function applyRoomState(state){
+ if(!state||!room)return;
+ isApplyingRoomState=true;
+ try{
+  if(state.current_track_id){
+   let idx=tracks.findIndex(t=>t.id===state.current_track_id);
+   if(idx<0){await loadTracks();idx=tracks.findIndex(t=>t.id===state.current_track_id)}
+   if(idx>=0){
+    if(currentIndex!==idx||audio.src!==new URL(tracks[idx].audio_url,location.href).href){currentIndex=idx;audio.src=tracks[idx].audio_url;audio.load()}
+    const target=Number(state.current_position||0);
+    if(Number.isFinite(audio.duration)&&Math.abs(audio.currentTime-target)>2)audio.currentTime=Math.min(target,audio.duration||target);
+    else if(!Number.isFinite(audio.duration))audio.addEventListener('loadedmetadata',()=>{if(room)audio.currentTime=Math.min(target,audio.duration||target)},{once:true});
+    if(state.is_playing&&audio.paused){try{await audio.play()}catch{$('roomStatus').textContent='Tap Play once to allow synced listening.'}}
+    if(!state.is_playing&&!audio.paused)audio.pause();
+    setNow();
+   }
+  }else if(!audio.paused)audio.pause();
+ }finally{isApplyingRoomState=false}
+}
+async function attachRoom(data){
+ room=data;
+ if(roomChannel)supabase.removeChannel(roomChannel);
+ const p=playlists.find(x=>x.id===data.playlist_id);
+ if(p)await selectPlaylist(p);
+ roomChannel=supabase.channel('room-'+data.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'music_rooms',filter:'id=eq.'+data.id},payload=>{room=payload.new;applyRoomState(payload.new)});
+ roomChannel.subscribe();
+ $('roomBtn').textContent='🎧 Room: '+data.code;
+ showRoomStatus('Room '+data.code+' · '+(data.host_id===user.id?'You control playback':'Listening with host'));
+ await applyRoomState(data);
+}
+async function createRoom(){
+ if(!activePlaylist)throw Error('Create or select a playlist first.');
+ const code=Math.random().toString(36).slice(2,8).toUpperCase();
+ const {data,error}=await supabase.from('music_rooms').insert({code,playlist_id:activePlaylist.id,host_id:user.id}).select().single();
+ if(error)throw error;
+ await attachRoom(data);toast('Room created! Share code: '+code);
+}
+async function joinRoom(){
+ const code=$('roomCodeInput').value.trim().toUpperCase();
+ if(!code)throw Error('Enter a room code.');
+ const {data,error}=await supabase.from('music_rooms').select('*').eq('code',code).maybeSingle();
+ if(error)throw error;if(!data)throw Error('Room code not found.');
+ await attachRoom(data);toast('Joined room '+code);
+}
+async function leaveRoom(){
+ if(roomChannel){supabase.removeChannel(roomChannel);roomChannel=null}
+ room=null;$('roomBtn').textContent='🎧 Listening room';showRoomStatus('You left the listening room.');
+}
+$('roomBtn').onclick=openRoomModal;$('closeRoomBtn').onclick=closeRoomModal;
+$('roomModal').onclick=e=>{if(e.target===$('roomModal'))closeRoomModal()};
+$('createRoomBtn').onclick=async()=>{try{await createRoom()}catch(e){showRoomStatus(e.message||'Could not create room.')}};
+$('joinRoomBtn').onclick=async()=>{try{await joinRoom()}catch(e){showRoomStatus(e.message||'Could not join room.')}};
+$('leaveRoomBtn').onclick=leaveRoom;
+
 async function start(){try{const {data,error}=await supabase.auth.getSession();if(error)throw error;user=data.session?.user;if(!user){const result=await supabase.auth.signInAnonymously();if(result.error)throw result.error;user=result.data.user}audio.volume=.8;$('connection').textContent='● Connected';$('connection').style.color='var(--green)';await refreshPlaylists()}catch(e){$('connection').textContent='Connection issue';$('tracks').innerHTML='<div class="empty"><strong>Could not connect</strong>'+String(e.message||e)+'</div>';console.error(e)}}
 start();
 </script>
